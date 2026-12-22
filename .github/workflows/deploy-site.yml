@@ -1,0 +1,70 @@
+name: Deploy site to Yandex Cloud Object Storage
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['server/**', 'README.md']
+permissions:
+  contents: read
+concurrency: deploy-site
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout learning (Звездочёт)
+        uses: actions/checkout@v4
+        with:
+          path: learning
+
+      - name: Checkout olympiad-math-trainer (Математика)
+        uses: actions/checkout@v4
+        with:
+          repository: aleksarulezzz-lab/olympiad-math-trainer
+          path: olympiad-math-trainer
+
+      - name: Install yc CLI
+        run: |
+          curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n
+          echo "$HOME/yc/bin" >> "$GITHUB_PATH"
+
+      - name: Sync learning/ and olympiad-math-trainer/ to bucket aleksarulezzz.ru
+        env:
+          YC_SA_KEY_JSON: ${{ secrets.YC_SA_KEY_JSON }}
+          YC_FOLDER_ID: ${{ secrets.YC_FOLDER_ID }}
+          BUCKET: aleksarulezzz.ru
+        run: |
+          set -euo pipefail
+          KEY=$(mktemp); trap 'rm -f "$KEY"' EXIT
+          printf '%s' "$YC_SA_KEY_JSON" > "$KEY"
+          SA_ID=$(jq -r .service_account_id "$KEY")
+          yc config profile create zv >/dev/null 2>&1 || true
+          yc config set service-account-key "$KEY"
+          yc config set folder-id "$YC_FOLDER_ID"
+
+          # Создаём статический S3-ключ для deployer один раз и храним только в Lockbox
+          if ! yc lockbox secret get zv-s3-key >/dev/null 2>&1; then
+            K=$(yc iam access-key create --service-account-id "$SA_ID" --format json)
+            jq -n --argjson k "$K" '[{key:"AWS_ACCESS_KEY_ID",text_value:$k.access_key.key_id},{key:"AWS_SECRET_ACCESS_KEY",text_value:$k.secret}]' > /tmp/zv-s3.json
+            yc lockbox secret create --name zv-s3-key --payload "$(cat /tmp/zv-s3.json)" >/dev/null
+            rm -f /tmp/zv-s3.json
+          fi
+          SECRET_ID=$(yc lockbox secret get zv-s3-key --format json | jq -r .id)
+          P=$(yc lockbox payload get --id "$SECRET_ID" --format json)
+          export AWS_ACCESS_KEY_ID=$(jq -r '.entries[]|select(.key=="AWS_ACCESS_KEY_ID").text_value' <<<"$P")
+          export AWS_SECRET_ACCESS_KEY=$(jq -r '.entries[]|select(.key=="AWS_SECRET_ACCESS_KEY").text_value' <<<"$P")
+          export AWS_DEFAULT_REGION=ru-central1
+          echo "::add-mask::$AWS_ACCESS_KEY_ID"
+          echo "::add-mask::$AWS_SECRET_ACCESS_KEY"
+
+          # 1. Выгружаем хаб Звездочёт (learning/)
+          aws --endpoint-url=https://storage.yandexcloud.net s3 sync learning/ "s3://${BUCKET}/learning/" \
+            --cache-control "no-cache" \
+            --exclude ".git/*" --exclude ".github/*" --exclude "server/*" --exclude "README.md" --exclude ".nojekyll"
+
+          # 2. Выгружаем тренажёр по математике (olympiad-math-trainer/)
+          aws --endpoint-url=https://storage.yandexcloud.net s3 sync olympiad-math-trainer/ "s3://${BUCKET}/olympiad-math-trainer/" \
+            --cache-control "no-cache" \
+            --exclude ".git/*" --exclude "tests/*" --exclude "node_modules/*" --exclude "package*.json" --exclude "README.md" --exclude "*.md" --exclude ".gitignore" --exclude ".nojekyll"
+
+          echo "Готово! Обновлены https://${BUCKET}/learning/ и https://${BUCKET}/olympiad-math-trainer/"

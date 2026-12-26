@@ -1328,19 +1328,30 @@ function openCabinetModal(tab){
   m.onclick=e=>{if(e.target===m)closeZvModal()};
 
   if(!sess){
-    const isLogin=tab==='login';
+    const isLogin=tab==='login', isCode=tab==='code';
     m.innerHTML=`<div class="zvmodal-box">
       <h2>👨‍👩‍👧 Личный кабинет родителя</h2>
-      <p class="muted" style="font-size:13px;margin:0 0 10px">По закону 152-ФЗ кабинет создаёт родитель (18+). Внутри можно завести до 5 профилей детей и переключаться между ними в 1 клик — <b>математика, китайский, английский и звёздная карта</b> у каждого будут свои и сохранятся в облаке в РФ.</p>
+      <p class="muted" style="font-size:13px;margin:0 0 10px">По закону 152-ФЗ кабинет создаёт родитель (18+). Прогресс детей по <b>математике, китайскому и английскому</b> сохраняется в облаке в РФ и синхронизируется между браузерами.</p>
       <div class="zvrow" style="margin:0 0 10px">
-        <button type="button" class="profpill${!isLogin?' on':''}" id="zvTabReg">Регистрация (18+)</button>
+        <button type="button" class="profpill${!isLogin&&!isCode?' on':''}" id="zvTabReg">Регистрация (18+)</button>
         <button type="button" class="profpill${isLogin?' on':''}" id="zvTabLog">Вход</button>
+        <button type="button" class="profpill${isCode?' on':''}" id="zvTabCode">🔑 Забыли пароль / Код</button>
       </div>
       <div id="zvAuthErr" class="zverr" hidden></div>
+      ${isCode?`
+      <p class="muted" style="font-size:13px;margin:0 0 10px">Если вы уже вошли в другом браузере: откройте там <b>«⚙️ Кабинет → 🔑 Пароль и вход с другого браузера»</b>, нажмите <b>«Получить 6-значный код»</b> и введите его здесь (можно сразу задать новый пароль!).</p>
+      <form class="zvform" id="zvCodeForm">
+        <input type="text" id="zvCodeIn" inputmode="numeric" maxlength="6" placeholder="6-значный код (например, 482915)" required style="font-size:20px;letter-spacing:4px;text-align:center;font-weight:900">
+        <input type="password" id="zvCodeNewPw" placeholder="Новый пароль от 8 символов (необязательно)" autocomplete="new-password">
+        <div class="zvrow">
+          <button type="submit" class="btn v">Войти по коду</button>
+          <button type="button" class="btn" id="zvClose">Отмена</button>
+        </div>
+      </form>`:`
       <form class="zvform" id="zvAuthForm">
         <input type="email" id="zvEmail" placeholder="Email родителя" required autocomplete="email">
         <input type="password" id="zvPw" placeholder="Пароль (от 8 символов)" required autocomplete="${isLogin?'current-password':'new-password'}">
-        ${isLogin?'':`
+        ${isLogin?`<div style="text-align:right;margin-top:-4px"><button type="button" class="linkbtn" id="zvForgotLink" style="font-size:13px">Забыли пароль? Войти по коду из другого браузера →</button></div>`:`
         <label class="zvchk"><input type="checkbox" id="zvAdult"><span><b>Мне исполнилось 18 лет</b>, я родитель или законный представитель ребёнка (обязательно по 152-ФЗ).</span></label>
         <label class="zvchk"><input type="checkbox" id="zvConsent"><span>Даю <a href="legal/consent.html" target="_blank" rel="noopener">согласие на обработку ПД</a> по <a href="legal/privacy.html" target="_blank" rel="noopener">Политике конфиденциальности</a> (обязательно).</span></label>
         <label class="zvchk"><input type="checkbox" id="zvOffer"><span>Принимаю условия <a href="legal/offer.html" target="_blank" rel="noopener">оферты</a> (обязательно).</span></label>
@@ -1349,12 +1360,23 @@ function openCabinetModal(tab){
           <button type="submit" class="btn v" id="zvSubmit">${isLogin?'Войти в кабинет':'Создать кабинет родителя'}</button>
           <button type="button" class="btn" id="zvClose">Отмена</button>
         </div>
-      </form>
+      </form>`}
     </div>`;
     m.querySelector('#zvTabReg').onclick=()=>openCabinetModal('reg');
     m.querySelector('#zvTabLog').onclick=()=>openCabinetModal('login');
+    m.querySelector('#zvTabCode').onclick=()=>openCabinetModal('code');
+    const fl=m.querySelector('#zvForgotLink');if(fl)fl.onclick=()=>openCabinetModal('code');
     m.querySelector('#zvClose').onclick=closeZvModal;
-    m.querySelector('#zvAuthForm').onsubmit=async e=>{
+    const cf=m.querySelector('#zvCodeForm');
+    if(cf)cf.onsubmit=async e=>{
+      e.preventDefault();const err=m.querySelector('#zvAuthErr');err.hidden=true;
+      try{
+        await PROFILES.loginByCode({code:m.querySelector('#zvCodeIn').value,newPassword:m.querySelector('#zvCodeNewPw').value.trim()});
+        reloadLocalState();go(route);openCabinetModal('panel');toast('Вход выполнен! Прогресс синхронизирован ✨');
+      }catch(ex){err.textContent=ex.message||String(ex);err.hidden=false}
+    };
+    const af0=m.querySelector('#zvAuthForm');
+    if(af0)af0.onsubmit=async e=>{
       e.preventDefault();
       const err=m.querySelector('#zvAuthErr');err.hidden=true;
       try{
@@ -1368,6 +1390,46 @@ function openCabinetModal(tab){
   }
 
   const u=sess.user,kids=u.children||[],act=PROFILES.activeChild();
+  if(tab==='security'){
+    m.innerHTML=`<div class="zvmodal-box">
+      <h2>🔑 Пароль и вход с другого браузера</h2>
+      <p class="muted" style="font-size:13px;margin:0 0 12px">Аккаунт: <b>${esc(u.email)}</b></p>
+      <div id="zvSecErr" class="zverr" hidden></div>
+      <div style="padding:12px;border-radius:14px;background:rgba(123,92,255,.10);border:1px solid rgba(123,92,255,.28);margin-bottom:14px">
+        <b style="font-size:14px">📱 Войти на другом браузере / телефоне без пароля</b>
+        <p class="muted" style="font-size:12.5px;margin:4px 0 10px">Получите одноразовый 6-значный код (действует 10 минут) и введите его во вкладке «🔑 Забыли пароль / Код» на другом устройстве.</p>
+        <div id="zvCodeOut" style="font-size:28px;font-weight:900;letter-spacing:6px;text-align:center;margin:8px 0;color:var(--violet)" hidden></div>
+        <button type="button" class="btn v" id="zvGenCode">Получить 6-значный код</button>
+      </div>
+      <form class="zvform" id="zvPwForm" style="padding-top:10px;border-top:1px solid var(--line)">
+        <b style="font-size:14px">🔑 Задать новый пароль (старый вводить не нужно)</b>
+        <input type="password" id="zvNewPw" placeholder="Новый пароль (от 8 символов)" required autocomplete="new-password">
+        <div class="zvrow">
+          <button type="submit" class="btn v">Сохранить новый пароль</button>
+          <button type="button" class="btn" id="zvSecBack">← Назад</button>
+        </div>
+      </form>
+    </div>`;
+    m.querySelector('#zvSecBack').onclick=()=>openCabinetModal('panel');
+    m.querySelector('#zvGenCode').onclick=async()=>{
+      const err=m.querySelector('#zvSecErr');err.hidden=true;
+      try{
+        await PROFILES.saveCurrentChild(true);
+        const r=await PROFILES.createLoginCode();
+        const out=m.querySelector('#zvCodeOut');out.textContent=r.code;out.hidden=false;
+        toast('Код создан! Действует 10 минут.');
+      }catch(ex){err.textContent=ex.message||String(ex);err.hidden=false}
+    };
+    m.querySelector('#zvPwForm').onsubmit=async e=>{
+      e.preventDefault();const err=m.querySelector('#zvSecErr');err.hidden=true;
+      try{
+        await PROFILES.changePassword(m.querySelector('#zvNewPw').value);
+        toast('Новый пароль сохранён! Теперь можно войти в любом браузере ✨');
+        openCabinetModal('panel');
+      }catch(ex){err.textContent=ex.message||String(ex);err.hidden=false}
+    };
+    return;
+  }
   if(tab&&tab.startsWith('edit:')){
     const cid=tab.slice(5),ch=kids.find(c=>c.childId===cid);
     if(ch){
@@ -1431,12 +1493,14 @@ function openCabinetModal(tab){
       <button type="submit" class="btn v">Добавить профиль</button>
     </form>`:''}
     <div class="zvrow" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)">
+      <button type="button" class="profpill on" id="zvSecurity">🔑 Пароль / вход в другом браузере</button>
       <button type="button" class="profpill" id="zvExport">📥 Выгрузить данные (152-ФЗ)</button>
       <button type="button" class="profpill" id="zvLogout">🚪 Выйти</button>
       <button type="button" class="profpill" id="zvRevoke" style="color:#991b1b">🗑️ Отозвать согласие и удалить</button>
       <button type="button" class="btn" id="zvDone">Готово</button>
     </div>
   </div>`;
+  m.querySelector('#zvSecurity').onclick=()=>openCabinetModal('security');
   m.querySelectorAll('[data-zav]').forEach(b=>b.onclick=()=>{selAv=b.dataset.zav;m.querySelectorAll('[data-zav]').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
   m.querySelectorAll('[data-zv-pick]').forEach(b=>b.onclick=async()=>{await switchProfile(b.dataset.zvPick);closeZvModal()});
   m.querySelectorAll('[data-zv-edit]').forEach(b=>b.onclick=()=>openCabinetModal('edit:'+b.dataset.zvEdit));

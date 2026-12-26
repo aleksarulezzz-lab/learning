@@ -135,6 +135,42 @@ const routes = {
     return { ok: true };
   },
 
+  'POST /password/change': async (req, store) => {
+    const { user } = await auth(req, store);
+    const b = req.body || {};
+    if (typeof b.newPassword !== 'string' || b.newPassword.length < 8 || b.newPassword.length > 128) throw bad('password_weak');
+    await store.putUser({ ...user, pw: hashPassword(b.newPassword), fails: 0, lockUntil: 0 });
+    return { ok: true };
+  },
+
+  'POST /login-code': async (req, store) => {
+    const { user } = await auth(req, store);
+    const code = String(crypto.randomInt(100000, 1000000));
+    const expiresAt = now() + 10 * 60000;
+    await store.putSession({ tokenHash: 'code#' + sha256(code), uid: user.uid, createdAt: now(), expiresAt });
+    return { code, expiresAt, expiresInSec: 600 };
+  },
+
+  'POST /login-by-code': async (req, store) => {
+    const b = req.body || {};
+    const code = String(b.code || '').replace(/\D/g, '');
+    if (code.length !== 6) throw new HttpError(401, 'code_invalid');
+    const key = 'code#' + sha256(code);
+    const rec = await store.getSession(key);
+    if (!rec || rec.expiresAt < now()) throw new HttpError(401, 'code_invalid');
+    const u = await store.getUserById(rec.uid);
+    if (!u) throw new HttpError(401, 'code_invalid');
+    await store.deleteSession(key);
+    if (b.newPassword) {
+      if (typeof b.newPassword !== 'string' || b.newPassword.length < 8 || b.newPassword.length > 128) throw bad('password_weak');
+      await store.putUser({ ...u, pw: hashPassword(b.newPassword), fails: 0, lockUntil: 0 });
+    } else if (u.fails) {
+      await store.putUser({ ...u, fails: 0, lockUntil: 0 });
+    }
+    const token = await newSession(store, u.uid);
+    return { token, user: publicUser(u) };
+  },
+
   'GET /me': async (req, store) => {
     const { user } = await auth(req, store);
     return { user: publicUser(user), children: await store.listChildren(user.uid) };

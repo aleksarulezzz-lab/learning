@@ -29,7 +29,8 @@ const ERR_MSG={
   wrong_credentials:'Неверный email или пароль.',
   too_many_attempts:'Слишком много неверных попыток. Подождите 15 минут.',
   too_many_children:'Можно добавить не больше 5 профилей детей.',
-  no_session:'Сессия истекла — пожалуйста, войдите снова.'
+  no_session:'Сессия истекла — пожалуйста, войдите снова.',
+  code_invalid:'Неверный или истёкший код. Создайте новый код в том браузере, где вы уже вошли.'
 };
 
 function apiBase(){
@@ -289,7 +290,7 @@ async function updateChild(childId,{nick,grade,avatar}){
     ch.avatar=String(avatar||'🦊').slice(0,8);
   }
   if(s.token&&apiBase()){
-    try{await apiCall('PATCH','/children/'+childId,{nick:ch.nick,grade:ch.grade,avatar:ch.avatar},s.token)}catch(e){}
+    try{await apiCall('PUT','/children/'+childId,{nick:ch.nick,grade:ch.grade,avatar:ch.avatar},s.token)}catch(e){}
   }
   save(db);
   if(db.session.activeChildId===childId){
@@ -302,6 +303,42 @@ async function updateChild(childId,{nick,grade,avatar}){
     await saveCurrentChild(true);
   }
   return ch;
+}
+
+async function changePassword(newPassword){
+  const s=getSession();if(!s)throw new Error(ERR_MSG.no_session);
+  if(typeof newPassword!=='string'||newPassword.length<8)throw new Error(ERR_MSG.password_weak);
+  if(s.token&&apiBase()){
+    await apiCall('POST','/password/change',{newPassword},s.token);
+  }
+  const db=load(),u=db.users[s.user.email];
+  if(u){u.salt=u.salt||rid(8);u.pwHash=await hashPw(newPassword,u.salt);save(db)}
+  return true;
+}
+
+async function createLoginCode(){
+  const s=getSession();if(!s)throw new Error(ERR_MSG.no_session);
+  if(!s.token||!apiBase())throw new Error('Код быстрого входа работает только при подключённом облаке.');
+  return await apiCall('POST','/login-code',{},s.token);
+}
+
+async function loginByCode({code,newPassword}){
+  code=String(code||'').replace(/\D/g,'');
+  if(code.length!==6)throw new Error('Введите 6 цифр кода.');
+  if(newPassword&&newPassword.length<8)throw new Error(ERR_MSG.password_weak);
+  if(!apiBase())throw new Error('Вход по коду работает только на сайте с подключённым облаком.');
+  const r=await apiCall('POST','/login-by-code',{code,newPassword:newPassword||undefined});
+  const token=r.token;
+  const me=await apiCall('GET','/me',null,token);
+  const email=me.user.email;
+  const db=load();
+  db.users[email]={uid:me.user.id,email,createdAt:me.user.createdAt,marketing:!!me.user.marketing,consents:[],children:me.children||[]};
+  const first=(me.children||[])[0]||null;
+  db.session={email,token,activeChildId:first?first.childId:null};
+  save(db);
+  for(const c of (me.children||[]))await pullChildFromCloud(c.childId,token);
+  if(first)writeChildToActive(first);
+  return getSession();
 }
 
 async function deleteChild(childId){
@@ -384,6 +421,7 @@ global.ZV_PROFILES={
   AVATARS,DOC_VER,MAX_CHILDREN,
   getSession,activeChild,
   register,login,logout,
+  changePassword,createLoginCode,loginByCode,
   addChild,updateChild,selectChild,deleteChild,
   saveCurrentChild,writeChildToActive,
   exportMyData,revokeAndDelete,

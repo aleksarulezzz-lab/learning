@@ -1,5 +1,5 @@
 // Network-first: всегда свежая версия, офлайн — из кэша.
-const C='zvezdochet-v4';
+const C='zvezdochet-v5';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

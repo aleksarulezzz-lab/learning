@@ -92,11 +92,18 @@ function readActiveAll(cid){
   };
 }
 
+function resolveHeroId(raw){
+  return (global.ZV_HEROES&&global.ZV_HEROES.resolveId)?global.ZV_HEROES.resolveId(raw):String(raw||'dragon');
+}
+
 function writeChildToActive(child){
   if(!child)return;
   const cid=child.childId;
-  // 1. Математика: аккаунт и класс
-  lsSet('ol5account',{id:cid,name:child.nick,avatar:child.avatar||'⭐',grade:child.grade});
+  const heroId=resolveHeroId(child.avatar);
+  const heroObj=(global.ZV_HEROES&&global.ZV_HEROES.get)?global.ZV_HEROES.get(heroId):{id:heroId,name:child.nick,emoji:'⭐'};
+
+  // 1. Математика: аккаунт, единый герой и класс
+  lsSet('ol5account',{id:cid,name:child.nick,avatar:heroObj.emoji||'⭐',heroId,grade:child.grade});
   const mKey='ol5progress_'+cid;
   const mp=lsGet(mKey,{})||{};
   mp.v30=mp.v30&&typeof mp.v30==='object'?mp.v30:{};
@@ -108,10 +115,19 @@ function writeChildToActive(child){
   else if(child.grade===5&&(mp.v30.track==='grade3'||mp.v30.track==='grade6'))mp.v30.track='school';
   lsSet(mKey,mp);
 
-  // 2. Китайский
+  // 2. Китайский: подхватывает того же 3D-героя и имя ребёнка (без повторного выбора!)
   const zh=lsGet(slotKey(cid,'zh'),null);
-  if(zh){lsSet('hanzi-hero-v1',zh);lsSet('hanzi-hero-v1-backup',zh)}
-  else{lsSet('hanzi-hero-v1',null);lsSet('hanzi-hero-v1-backup',null)}
+  if(zh){
+    zh.child=child.nick;
+    zh.heroId=heroId;
+    if(!zh.heroName)zh.heroName=heroObj.name||child.nick;
+    lsSet('hanzi-hero-v1',zh);
+    lsSet('hanzi-hero-v1-backup',zh);
+  }else{
+    const freshZh={child:child.nick,heroId,heroName:heroObj.name||child.nick,xp:0,coins:0,energy:100,streak:0,bestStreak:0,freezes:1,words:{},days:{},bosses:{},stories:{},events:{},owned:[],eq:{},ach:[],settings:{rate:0.7,newPerSession:4,allOpen:false,speak:true,step:0}};
+    lsSet('hanzi-hero-v1',freshZh);
+    lsSet('hanzi-hero-v1-backup',null);
+  }
 
   // 3. Английский
   const en=lsGet(slotKey(cid,'en'),null);
@@ -120,7 +136,7 @@ function writeChildToActive(child){
 
   // 4. Хаб / Звёздная карта
   const hb=lsGet(slotKey(cid,'hub'),null);
-  lsSet('zv-hub-v1',hb||{avatar:child.avatar||'🦊',game:{best:null,plays:{}},seen:[]});
+  lsSet('zv-hub-v1',hb?{...hb,avatar:heroId}:{avatar:heroId,game:{best:null,plays:{}},seen:[]});
 }
 
 async function saveCurrentChild(syncCloud=true){
@@ -294,10 +310,13 @@ async function updateChild(childId,{nick,grade,avatar}){
   }
   save(db);
   if(db.session.activeChildId===childId){
-    // Обновляем активный аватар в хабе и математике, не трогая прогресс
-    lsSet('ol5account',{id:ch.childId,name:ch.nick,avatar:ch.avatar||'⭐',grade:ch.grade});
+    const heroId=resolveHeroId(ch.avatar);
+    const heroObj=(global.ZV_HEROES&&global.ZV_HEROES.get)?global.ZV_HEROES.get(heroId):{id:heroId,name:ch.nick,emoji:'⭐'};
+    lsSet('ol5account',{id:ch.childId,name:ch.nick,avatar:heroObj.emoji||'⭐',heroId,grade:ch.grade});
+    const zh=lsGet('hanzi-hero-v1',null);
+    if(zh){zh.child=ch.nick;zh.heroId=heroId;lsSet('hanzi-hero-v1',zh);lsSet(slotKey(ch.childId,'zh'),zh)}
     const hb=lsGet('zv-hub-v1',null)||{game:{best:null,plays:{}},seen:[]};
-    hb.avatar=ch.avatar||'🦊';
+    hb.avatar=heroId;
     lsSet('zv-hub-v1',hb);
     lsSet(slotKey(ch.childId,'hub'),hb);
     await saveCurrentChild(true);

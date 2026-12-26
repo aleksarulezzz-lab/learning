@@ -701,9 +701,25 @@ html[data-theme="dark"] .profpill{background:rgba(255,255,255,.1);border-color:r
 .zvchild{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1.5px solid rgba(123,92,255,.22);border-radius:14px;margin-bottom:8px;background:rgba(255,255,255,.55)}
 html[data-theme="dark"] .zvchild{background:rgba(255,255,255,.08)}
 .zvchild.on{border-color:#7b5cff;background:rgba(123,92,255,.14)}
-.zvav{display:flex;flex-wrap:wrap;gap:5px}
-.zvav button{border:1.5px solid rgba(123,92,255,.25);background:rgba(255,255,255,.7);border-radius:10px;padding:4px 8px;font-size:18px;cursor:pointer}
-.zvav button.on{border-color:#7b5cff;background:rgba(123,92,255,.2)}
+.zvav{display:flex;flex-wrap:wrap;gap:6px}
+.zvav button{border:2px solid rgba(123,92,255,.25);background:rgba(255,255,255,.75);border-radius:14px;padding:5px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;width:74px;transition:transform .15s,border-color .15s}
+.zvav button:hover{transform:translateY(-2px)}
+.zvav button.on{border-color:#7b5cff;background:rgba(123,92,255,.18);box-shadow:0 0 14px rgba(123,92,255,.35)}
+.zvav button img{width:46px;height:46px;border-radius:50%;object-fit:cover;display:block}
+.zvav button span{font-size:10px;font-weight:800;line-height:1.1;text-align:center;color:var(--ink)}
+html[data-theme="dark"] .zvav button{background:rgba(255,255,255,.08)}
+.ava{overflow:hidden;padding:0}
+.ava img.zv-hero-ava{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.profpill{display:inline-flex;align-items:center;gap:4px}
+.profpill img.zv-hero-mini{width:22px;height:22px;border-radius:50%;object-fit:cover;display:inline-block;box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
+.zvchild .zv-ch-info{display:flex;align-items:center;gap:10px}
+.zvchild img.zv-hero-mini{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 2px 10px rgba(0,0,0,.22)}
+.zv-hero-spot{display:flex;align-items:center;gap:14px;margin:4px 0 10px}
+.zv-hero-med{width:88px;height:88px;flex:none;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.9);box-shadow:0 10px 24px rgba(60,40,160,.28),0 0 24px rgba(123,92,255,.40);cursor:pointer;transition:transform .2s}
+.zv-hero-med:hover{transform:scale(1.06)}
+.zv-hero-med img{width:100%;height:100%;object-fit:cover;display:block}
+.zv-hero-edit{padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.75);border:1px solid rgba(123,92,255,.28);color:inherit;margin-top:6px;cursor:pointer}
+html[data-theme="dark"] .zv-hero-edit{background:rgba(255,255,255,.12);border-color:rgba(190,170,255,.35)}
 .zvrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 </style>
 </head>
@@ -722,17 +738,18 @@ html[data-theme="dark"] .zvchild{background:rgba(255,255,255,.08)}
 <div class="zvmodal" id="zvModal" hidden></div>
 
 <script src="english-data.js"></script>
-<script src="english-extra.js?v=20261226b"></script>
-<script src="zv-profiles.js?v=20261226b"></script>
+<script src="english-extra.js?v=20261226c"></script>
+<script src="zv-heroes.js?v=20261226c"></script>
+<script src="zv-profiles.js?v=20261226c"></script>
 <script>
 'use strict';
 /* ====================== настройки ====================== */
 const BRAND='Звездочёт';
 const PROFILES=window.ZV_PROFILES||null;
-// Пути к тренажёрам на том же домене (aleksarulezzz.ru). Общий домен = общий localStorage,
-// поэтому карта видит прогресс по математике и китайскому без серверов.
-const MATH_URL='../olympiad-math-trainer/';
-const ZH_URL='../chineese/';
+const HEROES=window.ZV_HEROES||null;
+// Единый монорепозиторий «Звездочёт»: предметы открываются во встроенном чистом режиме без дублей кабинета.
+const MATH_URL='subjects/math/index.html?embedded=1';
+const ZH_URL='subjects/chinese/index.html?embedded=1';
 
 /* ====================== хранилище ====================== */
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -1163,9 +1180,13 @@ function renderHome(M){
   const nm=MATH_STEPS.find(v=>v>x.m.solved),nz=ZH_STEPS.find(v=>v>x.z.words);
   const enNext=enNextUnit();
   const actCh=PROFILES?PROFILES.activeChild():null;
+  const heroKey=(actCh&&actCh.avatar)||hub.avatar||'dragon';
+  const curHero=HEROES?HEROES.get(heroKey):{id:'dragon',name:'Герой',role:'Исследователь',color:'#7b5cff'};
+  const heroMedHtml=HEROES?HEROES.avatarHtml(curHero.id,'zv-hero-ava'):'🦊';
+  const editHeroAttr=actCh?`data-open-cab="edit:${esc(actCh.childId)}"`:`data-go="parents"`;
   M.innerHTML=`
   <div class="top">
-    <div class="ava" data-go="parents" title="Сменить героя" id="avaBtn">${(actCh&&actCh.avatar)||hub.avatar||'🦊'}</div>
+    <div class="ava" ${editHeroAttr} title="Сменить героя" id="avaBtn">${heroMedHtml}</div>
     <div class="hello"><h1>Привет, ${esc(actCh?actCh.nick:BRAND)}! 👋</h1><p>${greet}</p></div>
     <div class="grow"></div>
     <div class="pill" title="Звёздные очки"><span class="n">⭐</span>${x.xp}</div>
@@ -1183,11 +1204,19 @@ function renderHome(M){
         <defs><linearGradient id="rg"><stop offset="0" stop-color="#7b5cff"/><stop offset="1" stop-color="#4fb6ff"/></linearGradient></defs></svg><b>${pct}%</b></div>
         <div><b style="font-size:20px">${doneN} из 3</b><div class="muted">${plural(doneN,'дело','дела','дел')} на сегодня</div></div></div>
       <div class="streak"><span class="f">🔥</span><div>${x.streak} ${plural(x.streak,'день','дня','дней')} подряд<small>${x.streak?'Так держать!':'Начни серию сегодня'}</small></div></div></div>
-    <div class="card c-lvl"><svg class="planet" viewBox="0 0 100 100"><defs><radialGradient id="pg" cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#b9a2ff"/><stop offset="1" stop-color="#6a4cf0"/></radialGradient></defs><circle cx="50" cy="50" r="28" fill="url(#pg)"/><ellipse cx="50" cy="52" rx="46" ry="10" fill="none" stroke="#ffbf6b" stroke-width="5" transform="rotate(-18 50 50)"/></svg>
-      <h3>📶 Мой уровень</h3><div class="lvlname">${x.lv.name}</div>
-      <div class="muted" style="margin-bottom:10px">${x.lv.nxt?`<b style="color:var(--ink)">${x.lv.toNext}</b> ⭐ до уровня «${LEVELS[x.lv.i+1][1]}»`:'Высший уровень!'}</div>
+    <div class="card c-lvl">
+      <h3>✨ Мой герой</h3>
+      <div class="zv-hero-spot">
+        <div class="zv-hero-med" ${editHeroAttr} title="Сменить героя">${heroMedHtml}</div>
+        <div>
+          <div class="lvlname" style="margin:0;font-size:22px">${esc(curHero.name)}</div>
+          <div class="muted" style="font-size:13px;font-weight:800">${x.lv.name} · ${x.xp} ⭐</div>
+          <button type="button" class="zv-hero-edit" ${editHeroAttr}>✏️ Сменить героя</button>
+        </div>
+      </div>
+      <div class="muted" style="margin-bottom:8px;font-size:13px">${x.lv.nxt?`<b style="color:var(--ink)">${x.lv.toNext}</b> ⭐ до звания «${LEVELS[x.lv.i+1][1]}»`:'Высшее звание!'}</div>
       <div class="bar"><i style="width:${Math.round(x.lv.pct*100)}%"></i></div>
-      <div class="muted" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:13px"><span>∑ ${x.m.xp}</span><span>中 ${x.z.xp}</span><span>Aa ${x.e.xp}</span>${hub.xp?`<span>🎮 ${hub.xp}</span>`:''}</div></div>
+      <div class="muted" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12.5px"><span>∑ ${x.m.xp}</span><span>中 ${x.z.xp}</span><span>Aa ${x.e.xp}</span>${hub.xp?`<span>🎮 ${hub.xp}</span>`:''}</div></div>
 
     ${subj('math','Математика','∑','🧮',[['Задачи',x.m.solved>=5],['Логика',x.m.topics>=3],['Олимпиады',x.m.solved>=50]],nm?`до звезды: ${nm-x.m.solved}`:'все звёзды!',x.m.solved/500)}
     ${subj('zh','Китайский','中','🏮',[['Слова',x.z.words>=10],['Тоны',x.z.words>=30],['Иероглифы',x.z.words>=60]],nz?`до звезды: ${nz-x.z.words}`:'все звёзды!',x.z.words/200)}
@@ -1301,7 +1330,10 @@ function profileBarHtml(){
     </div>`;
   }
   const kids=(sess.user.children||[]);
-  const pills=kids.map(c=>`<button type="button" class="profpill${act&&act.childId===c.childId?' on':''}" data-switch-child="${esc(c.childId)}">${esc(c.avatar||'⭐')} ${esc(c.nick)} · ${c.grade} кл.</button>`).join('');
+  const pills=kids.map(c=>{
+    const hImg=HEROES?HEROES.avatarHtml(c.avatar,'zv-hero-mini'):esc(c.avatar||'⭐');
+    return `<button type="button" class="profpill${act&&act.childId===c.childId?' on':''}" data-switch-child="${esc(c.childId)}">${hImg}${esc(c.nick)} · ${c.grade} кл.</button>`;
+  }).join('');
   return `<div class="profbar" id="profBar">
     <span class="lbl">Сейчас занимается:</span>
     ${pills||'<span class="muted" style="font-size:13px">Добавьте профили детей в кабинете</span>'}
@@ -1315,7 +1347,8 @@ async function switchProfile(childId){
   if(!ch)return;
   reloadLocalState();
   go(route);
-  toast(`Профиль: ${ch.avatar||'⭐'} ${ch.nick} (${ch.grade} кл.)`);
+  const h=HEROES?HEROES.get(ch.avatar):{name:''};
+  toast(`Профиль: ${ch.nick} (${ch.grade} кл.)${h.name?' · герой '+h.name:''}`);
 }
 
 function closeZvModal(){const m=document.getElementById('zvModal');if(m){m.hidden=true;m.innerHTML=''}}
@@ -1430,13 +1463,15 @@ function openCabinetModal(tab){
     };
     return;
   }
+  const heroList=HEROES?HEROES.LIST:[];
+  const heroPickerHtml=(curId,attr)=>heroList.map(h=>`<button type="button" class="${h.id===curId?'on':''}" ${attr}="${h.id}"><img src="${HEROES.imgUrl(h.id)}" alt="${esc(h.name)}"><span>${esc(h.name)}</span></button>`).join('');
   if(tab&&tab.startsWith('edit:')){
     const cid=tab.slice(5),ch=kids.find(c=>c.childId===cid);
     if(ch){
-      let eAv=ch.avatar||PROFILES.AVATARS[0];
+      let eAv=HEROES?HEROES.resolveId(ch.avatar):(ch.avatar||'dragon');
       m.innerHTML=`<div class="zvmodal-box">
-        <h2>✏️ Редактировать профиль</h2>
-        <p class="muted" style="font-size:13px;margin:0 0 10px">Можно исправить имя, сменить героя или класс — весь прогресс сохранится.</p>
+        <h2>✏️ Герой и профиль ребёнка</h2>
+        <p class="muted" style="font-size:13px;margin:0 0 10px">Выбранный 3D-герой и класс автоматически работают во всех предметах — прогресс полностью сохранится.</p>
         <div id="zvEditErr" class="zverr" hidden></div>
         <form class="zvform" id="zvEditForm">
           <input type="text" id="zvEditNick" maxlength="24" value="${esc(ch.nick)}" placeholder="Имя или никнейм" required>
@@ -1445,7 +1480,7 @@ function openCabinetModal(tab){
             <option value="5"${ch.grade===5?' selected':''}>🚀 5 класс — Виленкин + Олимпиада</option>
             <option value="6"${ch.grade===6?' selected':''}>⚡ 6 класс — Математический класс</option>
           </select>
-          <div class="zvav">${PROFILES.AVATARS.map(a=>`<button type="button" class="${a===eAv?'on':''}" data-eav="${a}">${a}</button>`).join('')}</div>
+          <div class="zvav">${heroPickerHtml(eAv,'data-eav')}</div>
           <div class="zvrow">
             <button type="submit" class="btn v">Сохранить</button>
             <button type="button" class="btn" id="zvEditBack">Отмена</button>
@@ -1458,7 +1493,7 @@ function openCabinetModal(tab){
         e.preventDefault();const err=m.querySelector('#zvEditErr');err.hidden=true;
         try{
           await PROFILES.updateChild(cid,{nick:m.querySelector('#zvEditNick').value,grade:+m.querySelector('#zvEditGrade').value,avatar:eAv});
-          reloadLocalState();go(route);openCabinetModal('panel');toast('Профиль обновлён ✨');
+          reloadLocalState();go(route);openCabinetModal('panel');toast('Герой и профиль обновлены ✨');
         }catch(ex){err.textContent=ex.message||String(ex);err.hidden=false}
       };
       return;
@@ -1467,12 +1502,14 @@ function openCabinetModal(tab){
   const rows=kids.map(c=>{
     const on=act&&act.childId===c.childId;
     const gTxt=c.grade===3?'3 класс (Школа России на вырост)':c.grade===6?'6 класс (Маткласс)':'5 класс (Виленкин + Олимпиада)';
+    const hImg=HEROES?HEROES.avatarHtml(c.avatar,'zv-hero-mini'):esc(c.avatar||'⭐');
+    const hName=HEROES?HEROES.get(c.avatar).name:'';
     return `<div class="zvchild${on?' on':''}">
-      <div><b>${esc(c.avatar||'⭐')} ${esc(c.nick)}</b><br><small class="muted">${gTxt}</small></div>
+      <div class="zv-ch-info">${hImg}<div><b>${esc(c.nick)}</b>${hName?` <small class="muted">· ${esc(hName)}</small>`:''}<br><small class="muted">${gTxt}</small></div></div>
       <div class="zvrow" style="margin:0">${on?'<span class="profpill on" style="cursor:default">активен</span>':`<button type="button" class="profpill" data-zv-pick="${esc(c.childId)}">Выбрать</button>`}<button type="button" class="profpill" data-zv-edit="${esc(c.childId)}" title="Изменить имя или героя">✏️</button><button type="button" class="profpill" data-zv-del="${esc(c.childId)}" title="Удалить профиль">✕</button></div>
     </div>`;
   }).join('');
-  let selAv=PROFILES.AVATARS[0];
+  let selAv=heroList[0]?heroList[0].id:'dragon';
   m.innerHTML=`<div class="zvmodal-box">
     <h2>👨‍👩‍👧 Кабинет родителя</h2>
     <p class="muted" style="font-size:13px;margin:0 0 10px">Аккаунт: <b>${esc(u.email)}</b> · ${PROFILES.isCloud()?'☁️ Облако в РФ (Yandex Cloud)':'💾 Локально в браузере'}</p>
@@ -1480,7 +1517,7 @@ function openCabinetModal(tab){
     ${rows||'<p class="muted" style="font-size:13px">Добавьте профили для каждого ребёнка ниже — их прогресс по математике, китайскому и английскому больше никогда не смешается!</p>'}
     ${kids.length<PROFILES.MAX_CHILDREN?`
     <form class="zvform" id="zvAddForm" style="padding-top:10px;border-top:1px solid var(--line)">
-      <b style="font-size:14px">➕ Добавить профиль ребёнка (без ФИО и фото)</b>
+      <b style="font-size:14px">➕ Добавить профиль ребёнка и выбрать 3D-героя</b>
       <div id="zvChildErr" class="zverr" hidden></div>
       <input type="text" id="zvNick" maxlength="24" placeholder="Никнейм (например, Старший, Младший, Лев)" required>
       <select id="zvGrade">
@@ -1488,7 +1525,7 @@ function openCabinetModal(tab){
         <option value="5" selected>🚀 5 класс — Виленкин + Олимпиада</option>
         <option value="6">⚡ 6 класс — Математический класс</option>
       </select>
-      <div class="zvav">${PROFILES.AVATARS.map((a,idx)=>`<button type="button" class="${idx===0?'on':''}" data-zav="${a}">${a}</button>`).join('')}</div>
+      <div class="zvav">${heroPickerHtml(selAv,'data-zav')}</div>
       <label class="zvchk"><input type="checkbox" id="zvImportCur"${kids.length===0?' checked':''}><span>Перенести текущий прогресс из этого браузера в этот профиль ${kids.length===0?'(рекомендуется для первого ребёнка)':'(обычно НЕ нужно для второго ребёнка)'}</span></label>
       <button type="submit" class="btn v">Добавить профиль</button>
     </form>`:''}

@@ -12,29 +12,17 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - name: Checkout learning (Звездочёт)
+      - name: Checkout learning (Единый монорепозиторий Звездочёт)
         uses: actions/checkout@v4
         with:
           path: learning
-
-      - name: Checkout olympiad-math-trainer (Математика)
-        uses: actions/checkout@v4
-        with:
-          repository: aleksarulezzz-lab/olympiad-math-trainer
-          path: olympiad-math-trainer
-
-      - name: Checkout chineese (Китайский)
-        uses: actions/checkout@v4
-        with:
-          repository: aleksarulezzz-lab/chineese
-          path: chineese
 
       - name: Install yc CLI
         run: |
           curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n
           echo "$HOME/yc/bin" >> "$GITHUB_PATH"
 
-      - name: Sync learning/, olympiad-math-trainer/, and chineese/ to bucket aleksarulezzz.ru
+      - name: Sync unified learning/ monorepo to bucket aleksarulezzz.ru
         env:
           YC_SA_KEY_JSON: ${{ secrets.YC_SA_KEY_JSON }}
           YC_FOLDER_ID: ${{ secrets.YC_FOLDER_ID }}
@@ -48,7 +36,6 @@ jobs:
           yc config set service-account-key "$KEY"
           yc config set folder-id "$YC_FOLDER_ID"
 
-          # Создаём статический S3-ключ для deployer один раз и храним только в Lockbox
           if ! yc lockbox secret get zv-s3-key >/dev/null 2>&1; then
             K=$(yc iam access-key create --service-account-id "$SA_ID" --format json)
             jq -n --argjson k "$K" '[{key:"AWS_ACCESS_KEY_ID",text_value:$k.access_key.key_id},{key:"AWS_SECRET_ACCESS_KEY",text_value:$k.secret}]' > /tmp/zv-s3.json
@@ -63,19 +50,9 @@ jobs:
           echo "::add-mask::$AWS_ACCESS_KEY_ID"
           echo "::add-mask::$AWS_SECRET_ACCESS_KEY"
 
-          # 1. Выгружаем хаб Звездочёт (learning/)
+          # Выгружаем единый монорепозиторий Звездочёт (Главная + Английский + Математика + Китайский + 3D-герои)
           aws --endpoint-url=https://storage.yandexcloud.net s3 sync learning/ "s3://${BUCKET}/learning/" \
             --cache-control "no-cache" \
             --exclude ".git/*" --exclude ".github/*" --exclude "server/*" --exclude "README.md" --exclude ".nojekyll"
 
-          # 2. Выгружаем тренажёр по математике (olympiad-math-trainer/)
-          aws --endpoint-url=https://storage.yandexcloud.net s3 sync olympiad-math-trainer/ "s3://${BUCKET}/olympiad-math-trainer/" \
-            --cache-control "no-cache" \
-            --exclude ".git/*" --exclude "tests/*" --exclude "node_modules/*" --exclude "package*.json" --exclude "README.md" --exclude "*.md" --exclude ".gitignore" --exclude ".nojekyll"
-
-          # 3. Выгружаем тренажёр по китайскому (chineese/)
-          aws --endpoint-url=https://storage.yandexcloud.net s3 sync chineese/ "s3://${BUCKET}/chineese/" \
-            --cache-control "no-cache" \
-            --exclude ".git/*" --exclude "README.md" --exclude "server.py" --exclude "*.command" --exclude ".gitignore"
-
-          echo "Готово! Обновлены learning/, olympiad-math-trainer/ и chineese/ на https://${BUCKET}/"
+          echo "Готово! Обновлён единый монорепозиторий https://${BUCKET}/learning/"

@@ -114,7 +114,8 @@ function writeChildToActive(child){
 
   // 3. Английский
   const en=lsGet(slotKey(cid,'en'),null);
-  lsSet('zv-english-v1',en||{units:{},xp:0,days:{}});
+  const enDefGrade=child.grade===3?3:child.grade>=5?5:2;
+  lsSet('zv-english-v1',en||{units:{},xp:0,days:{},grade:enDefGrade,placed:true});
 
   // 4. Хаб / Звёздная карта
   const hb=lsGet(slotKey(cid,'hub'),null);
@@ -269,6 +270,40 @@ async function selectChild(childId){
   return ch;
 }
 
+async function updateChild(childId,{nick,grade,avatar}){
+  const s=getSession();if(!s)throw new Error('Сначала войдите в кабинет родителя.');
+  const db=load(),u=db.users[s.user.email];
+  const ch=(u.children||[]).find(c=>c.childId===childId);
+  if(!ch)throw new Error('Профиль не найден.');
+  if(nick!=null){
+    nick=String(nick).trim().slice(0,24);
+    if(!nick)throw new Error('Напишите имя или никнейм ребёнка.');
+    ch.nick=nick;
+  }
+  if(grade!=null){
+    grade=Number(grade);
+    if(!Number.isInteger(grade)||grade<1||grade>11)throw new Error('Выберите класс.');
+    ch.grade=grade;
+  }
+  if(avatar!=null){
+    ch.avatar=String(avatar||'🦊').slice(0,8);
+  }
+  if(s.token&&apiBase()){
+    try{await apiCall('PATCH','/children/'+childId,{nick:ch.nick,grade:ch.grade,avatar:ch.avatar},s.token)}catch(e){}
+  }
+  save(db);
+  if(db.session.activeChildId===childId){
+    // Обновляем активный аватар в хабе и математике, не трогая прогресс
+    lsSet('ol5account',{id:ch.childId,name:ch.nick,avatar:ch.avatar||'⭐',grade:ch.grade});
+    const hb=lsGet('zv-hub-v1',null)||{game:{best:null,plays:{}},seen:[]};
+    hb.avatar=ch.avatar||'🦊';
+    lsSet('zv-hub-v1',hb);
+    lsSet(slotKey(ch.childId,'hub'),hb);
+    await saveCurrentChild(true);
+  }
+  return ch;
+}
+
 async function deleteChild(childId){
   const s=getSession();if(!s)return;
   if(s.token&&apiBase()){try{await apiCall('DELETE','/children/'+childId,null,s.token)}catch(e){}}
@@ -349,7 +384,7 @@ global.ZV_PROFILES={
   AVATARS,DOC_VER,MAX_CHILDREN,
   getSession,activeChild,
   register,login,logout,
-  addChild,selectChild,deleteChild,
+  addChild,updateChild,selectChild,deleteChild,
   saveCurrentChild,writeChildToActive,
   exportMyData,revokeAndDelete,
   checkZhBackup,restoreZhFromBackup,importZhJson,exportZhJson,

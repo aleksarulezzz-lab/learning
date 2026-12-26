@@ -247,6 +247,22 @@ main{padding:22px 28px 40px;max-width:1280px;width:100%;margin:0 auto}
 .ennote{background:rgba(255,200,60,.14);border:1px solid rgba(255,200,60,.4);border-radius:16px;padding:10px 14px;font-weight:700;font-size:14px;margin-bottom:12px;line-height:1.45}
 .linkbtn{color:var(--en);font-weight:900;text-decoration:underline;padding:0;background:none;font-size:inherit}
 .entabs button em{font-style:normal;margin-left:6px;font-size:12px;color:var(--muted);font-weight:700}
+.ensmart{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,rgba(47,211,154,.18),rgba(139,108,246,.18));border:2px solid rgba(47,211,154,.45);margin-bottom:14px}
+.ensmart h3{margin:0 0 4px;font-size:18px;font-weight:900}
+.ensmart p{margin:0;font-size:13.5px;color:var(--muted);font-weight:700}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin:14px 0}
+.ph-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 10px;border-radius:16px;background:rgba(47,211,154,.12);border:2px solid rgba(47,211,154,.3);color:inherit;text-align:center}
+.ph-card:hover{border-color:var(--en);transform:translateY(-2px)}
+.ph-card .pe{font-size:34px}.ph-card b{font-size:20px}.ph-card .ipa{font-size:13px;color:var(--en);font-weight:800}.ph-card small{font-size:12px;color:var(--muted);font-weight:700}
+.st-chat{display:grid;gap:10px;text-align:left;margin:14px 0}
+.st-line{padding:12px 14px;border-radius:16px;background:rgba(150,130,230,.09);border:1px solid rgba(150,130,230,.28)}
+.st-line .st-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:13px;font-weight:800;color:var(--muted)}
+.st-line .st-en{font-size:18px;font-weight:900;line-height:1.4}
+.st-line .st-ru{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(150,130,230,.3);font-size:14px;font-weight:700;color:var(--muted)}
+.st-mini{padding:4px 10px;border-radius:999px;background:rgba(47,211,154,.18);color:#127a57;font-size:12px;font-weight:800}
+.micbtn{display:inline-flex;align-items:center;gap:6px;margin:6px 4px;padding:10px 16px;border-radius:999px;background:rgba(139,108,246,.14);border:1px solid rgba(139,108,246,.35);color:inherit;font-weight:900;font-size:14px}
+.micbtn.rec{background:#ffe3e7;border-color:var(--bad);color:#991b1b}
+.micfb{margin-top:6px;font-size:14px;font-weight:800;min-height:20px}
 /* quiz */
 .quiz{max-width:720px;margin:0 auto}
 .qtop{display:flex;align-items:center;gap:12px;margin-bottom:22px}
@@ -700,6 +716,7 @@ html[data-theme="dark"] .zvchild{background:rgba(255,255,255,.08)}
 <div class="zvmodal" id="zvModal" hidden></div>
 
 <script src="english-data.js"></script>
+<script src="english-extra.js"></script>
 <script src="zv-profiles.js"></script>
 <script>
 'use strict';
@@ -1345,12 +1362,46 @@ function openCabinetModal(tab){
   }
 
   const u=sess.user,kids=u.children||[],act=PROFILES.activeChild();
+  if(tab&&tab.startsWith('edit:')){
+    const cid=tab.slice(5),ch=kids.find(c=>c.childId===cid);
+    if(ch){
+      let eAv=ch.avatar||PROFILES.AVATARS[0];
+      m.innerHTML=`<div class="zvmodal-box">
+        <h2>✏️ Редактировать профиль</h2>
+        <p class="muted" style="font-size:13px;margin:0 0 10px">Можно исправить имя, сменить героя или класс — весь прогресс сохранится.</p>
+        <div id="zvEditErr" class="zverr" hidden></div>
+        <form class="zvform" id="zvEditForm">
+          <input type="text" id="zvEditNick" maxlength="24" value="${esc(ch.nick)}" placeholder="Имя или никнейм" required>
+          <select id="zvEditGrade">
+            <option value="3"${ch.grade===3?' selected':''}>🌱 3 класс — Школа России на вырост</option>
+            <option value="5"${ch.grade===5?' selected':''}>🚀 5 класс — Виленкин + Олимпиада</option>
+            <option value="6"${ch.grade===6?' selected':''}>⚡ 6 класс — Математический класс</option>
+          </select>
+          <div class="zvav">${PROFILES.AVATARS.map(a=>`<button type="button" class="${a===eAv?'on':''}" data-eav="${a}">${a}</button>`).join('')}</div>
+          <div class="zvrow">
+            <button type="submit" class="btn v">Сохранить</button>
+            <button type="button" class="btn" id="zvEditBack">Отмена</button>
+          </div>
+        </form>
+      </div>`;
+      m.querySelectorAll('[data-eav]').forEach(b=>b.onclick=()=>{eAv=b.dataset.eav;m.querySelectorAll('[data-eav]').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
+      m.querySelector('#zvEditBack').onclick=()=>openCabinetModal('panel');
+      m.querySelector('#zvEditForm').onsubmit=async e=>{
+        e.preventDefault();const err=m.querySelector('#zvEditErr');err.hidden=true;
+        try{
+          await PROFILES.updateChild(cid,{nick:m.querySelector('#zvEditNick').value,grade:+m.querySelector('#zvEditGrade').value,avatar:eAv});
+          reloadLocalState();go(route);openCabinetModal('panel');toast('Профиль обновлён ✨');
+        }catch(ex){err.textContent=ex.message||String(ex);err.hidden=false}
+      };
+      return;
+    }
+  }
   const rows=kids.map(c=>{
     const on=act&&act.childId===c.childId;
     const gTxt=c.grade===3?'3 класс (Школа России на вырост)':c.grade===6?'6 класс (Маткласс)':'5 класс (Виленкин + Олимпиада)';
     return `<div class="zvchild${on?' on':''}">
       <div><b>${esc(c.avatar||'⭐')} ${esc(c.nick)}</b><br><small class="muted">${gTxt}</small></div>
-      <div class="zvrow" style="margin:0">${on?'<span class="profpill on" style="cursor:default">активен</span>':`<button type="button" class="profpill" data-zv-pick="${esc(c.childId)}">Выбрать</button>`}<button type="button" class="profpill" data-zv-del="${esc(c.childId)}" title="Удалить профиль">✕</button></div>
+      <div class="zvrow" style="margin:0">${on?'<span class="profpill on" style="cursor:default">активен</span>':`<button type="button" class="profpill" data-zv-pick="${esc(c.childId)}">Выбрать</button>`}<button type="button" class="profpill" data-zv-edit="${esc(c.childId)}" title="Изменить имя или героя">✏️</button><button type="button" class="profpill" data-zv-del="${esc(c.childId)}" title="Удалить профиль">✕</button></div>
     </div>`;
   }).join('');
   let selAv=PROFILES.AVATARS[0];
@@ -1382,6 +1433,7 @@ function openCabinetModal(tab){
   </div>`;
   m.querySelectorAll('[data-zav]').forEach(b=>b.onclick=()=>{selAv=b.dataset.zav;m.querySelectorAll('[data-zav]').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
   m.querySelectorAll('[data-zv-pick]').forEach(b=>b.onclick=async()=>{await switchProfile(b.dataset.zvPick);closeZvModal()});
+  m.querySelectorAll('[data-zv-edit]').forEach(b=>b.onclick=()=>openCabinetModal('edit:'+b.dataset.zvEdit));
   m.querySelectorAll('[data-zv-del]').forEach(b=>b.onclick=async()=>{
     if(!confirm('Удалить профиль ребёнка и его прогресс?'))return;
     await PROFILES.deleteChild(b.dataset.zvDel);reloadLocalState();go(route);openCabinetModal('panel');
@@ -1460,40 +1512,120 @@ let voice=null;
 function pickVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}catch(e){}}
 try{speechSynthesis.onvoiceschanged=pickVoice;pickVoice()}catch(e){}
 function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=voice?voice.lang:'en-GB';if(voice)u.voice=voice;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+
+const EN_SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const SRS_INT=[0,1,2,4,7,15];
+function srsRecord(key,ok){
+  if(!key)return;
+  en.srs=en.srs||{};
+  const r=en.srs[key]||{box:1,due:today(),ok:0,err:0};
+  if(ok){r.ok=(r.ok||0)+1;r.box=Math.min(5,(r.box||1)+1);r.due=addDays(SRS_INT[r.box]||7)}
+  else{r.err=(r.err||0)+1;r.box=1;r.due=today()}
+  en.srs[key]=r;
+}
+function srsStats(){
+  const s=en.srs||{},t=today();let due=0,mastered=0;
+  for(const k in s){const r=s[k];if(!r)continue;if(r.due<=t||(r.err>0&&r.box<=2))due++;if(r.box>=4)mastered++}
+  return {due,mastered,total:Object.keys(s).length};
+}
+function bindMic(btn,fb,target){
+  if(!btn||!EN_SR)return;
+  btn.onclick=()=>{
+    try{
+      const r=new EN_SR();r.lang='en-GB';r.interimResults=false;r.maxAlternatives=3;
+      btn.classList.add('rec');btn.textContent='🎙️ Слушаю…';fb.textContent='';
+      r.onresult=e=>{
+        btn.classList.remove('rec');btn.textContent='🎤 Скажи вслух';
+        const alts=[...e.results[0]].map(x=>clean(x.transcript));
+        const want=clean(target);
+        if(alts.some(a=>a.includes(want)||want.includes(a))){fb.style.color='var(--ok)';fb.textContent='✅ Отлично произнесено!'}
+        else{fb.style.color='var(--muted)';fb.textContent='Ты сказал(а): «'+e.results[0][0].transcript+'» — попробуй ещё раз!'}
+      };
+      r.onerror=()=>{btn.classList.remove('rec');btn.textContent='🎤 Скажи вслух';fb.style.color='var(--muted)';fb.textContent='Не расслышал — проверь микрофон или попробуй ещё раз.'};
+      r.onend=()=>{btn.classList.remove('rec');btn.textContent='🎤 Скажи вслух'};
+      r.start();
+    }catch(e){fb.textContent='Микрофон недоступен в этом браузере.'}
+  };
+}
+
 function renderEnglish(M){
-  const x=enStats();
-  if(!en.placed&&!x.lessons)return renderPlaceIntro(M);const g=en.grade||2,tab=en.tab||'lex';
-  const list=UNITS.filter(u=>u.g===g&&u.kind===tab);
+  const x=enStats(),sr=srsStats();
+  const actKid=PROFILES&&PROFILES.activeChild&&PROFILES.activeChild();
+  if(!en.placed&&!x.lessons&&!actKid)return renderPlaceIntro(M);
+  const g=en.grade||(actKid?(actKid.grade===3?3:actKid.grade>=5?5:2):2);
+  const tab=en.tab||'lex';
+  const phList=(typeof EN_PHONICS!=='undefined'?EN_PHONICS:[]).filter(p=>g<=3?p.g===3:p.g===5);
+  const stList=(typeof EN_STORIES!=='undefined'?EN_STORIES:[]).filter(s=>g<=3?s.g===3:s.g===5);
   const cnt=(gg,k)=>{const l=UNITS.filter(u=>u.g===gg&&(!k||u.kind===k));return l.filter(unitDone).length+'/'+l.length};
+  const phDone=phList.filter(p=>(en.phonics&&en.phonics[p.id])>=1).length;
+  const stDone=stList.filter(s=>(en.stories&&en.stories[s.id])>=1).length;
+
+  let content='';
+  if(tab==='phonics'){
+    content=`<p class="muted" style="margin-bottom:12px;font-size:14px">🔬 <b>Системная фонетика (Science of Reading):</b> учимся читать вслух по правилам и различать похожие звуки на слух (например, <i>ship / sheep</i>, <i>kit / kite</i>).</p>
+    <div class="units">${phList.map(p=>{
+      const st=(en.phonics&&en.phonics[p.id])||0;
+      const exw=p.pairs.slice(0,4).map(x=>esc(x[0])).join(', ');
+      return `<div class="card unit en"><div class="ue">${p.e}</div><h3>${esc(p.ru)}</h3><p class="muted" style="font-size:13px">${exw}…</p>
+      <div class="lessons"><button class="lesson" data-ph="${esc(p.id)}">🔊 Звуки и тест<span class="s">${st?'★'.repeat(st)+'☆'.repeat(3-st):'☆☆☆'}</span></button></div></div>`;
+    }).join('')}</div>`;
+  }else if(tab==='stories'){
+    content=`<p class="muted" style="margin-bottom:12px;font-size:14px">📖 <b>Живые истории (метод Comprehensible Input i+1):</b> слушай и читай диалог, сначала попробуй понять по смыслу, а перевод открывай только при необходимости.</p>
+    <div class="units">${stList.map(s=>{
+      const st=(en.stories&&en.stories[s.id])||0;
+      return `<div class="card unit en"><div class="ue">${s.e}</div><h3>${esc(s.title)}</h3><p class="muted" style="font-size:13px">${esc(s.ru)} · <b>${esc(s.level)}</b></p>
+      <div class="lessons"><button class="lesson" data-st="${esc(s.id)}">📖 Читать и слушать<span class="s">${st?'★'.repeat(st)+'☆'.repeat(3-st):'☆☆☆'}</span></button></div></div>`;
+    }).join('')}</div>`;
+  }else{
+    const list=UNITS.filter(u=>u.g===g&&u.kind===tab);
+    content=`<div class="units">${list.map((u,li)=>{const r=en.units[u.id]||[];const ui=UNITS.indexOf(u);const prevDone=li===0||r.some(Boolean)||(en.units[list[li-1].id]||[]).filter(Boolean).length>=1;
+      const sub=u.kind==='gram'?(u.ex[0]?esc(u.ex[0][0]):''):u.w.slice(0,4).map(w=>esc(w[0])).join(', ')+'…';
+      return `<div class="card unit en ${u.kind}"><div class="ue">${u.e}</div><h3>${esc(u.ru)}</h3><p class="muted" style="font-size:13px">${sub}</p>
+      <div class="lessons">${lessonNames(u).map((l,i)=>{const open=prevDone&&(i===0||r[i-1]);return `<button class="lesson ${open?'':'lock'}" ${open?`data-les="${ui}:${i}"`:''}>${open?'':'🔒 '}${l}<span class="s">${r[i]?'★'.repeat(r[i])+'☆'.repeat(3-r[i]):'☆☆☆'}</span></button>`}).join('')}</div></div>`}).join('')}</div>`;
+  }
+
   M.innerHTML=`<div class="screen-title"><button class="back" data-go="subjects">←</button><h1>Английский 🦁</h1></div>
-  <p class="muted" style="margin-bottom:10px">Программа начальной школы: слова по темам и грамматика с правилами. Пройдено уроков: ${x.lessons} из ${UNITS.length*3} · звёзд ${x.stars}.</p>
-  <div class="ennote">🧭 Ступень выбирай по тому, что уже знаешь, а не по классу в школе. Не знаешь, с чего начать? <button class="linkbtn" id="toPlace">Пройди проверку уровня</button> — это 12 вопросов.</div>
+  <p class="muted" style="margin-bottom:10px">Современный курс для 2–5 классов (Pre-A1 → A2 Flyers): слова в контексте, грамматика, фонетика, истории и интервальные повторения. Уроков: ${x.lessons} · звёзд: ${x.stars}${sr.mastered?` · прочно в памяти: ${sr.mastered}`:''}.</p>
+  <div class="ensmart">
+    <div>
+      <h3>🎯 Умная тренировка дня (${g===5?'5 класс · A2 Flyers':g===3?'3 класс · A1 Movers':'Ступень '+(EN_GRADES.findIndex(e=>e[0]===g)+1)})</h3>
+      <p>${sr.due?`Пора повторить ${sr.due} ${plural(sr.due,'элемент','элемента','элементов')} (интервальное повторение) + новые задания вперемешку!`:'8 коротких заданий вперемешку: слова в фразах, грамматика и аудирование (метод интерливинга).'}</p>
+    </div>
+    <button class="btn v" id="enSmartGo">🚀 Тренировка дня</button>
+  </div>
+  <div class="ennote">🧭 Ступень можно менять свободно. Не знаешь, какая подойдёт? <button class="linkbtn" id="toPlace">Пройди проверку уровня</button> (12 вопросов).</div>
   <div class="entabs" role="tablist">${EN_GRADES.map(([n,t,c])=>`<button class="${g===n?'on':''}" data-grade="${n}">${t}<em>${c}</em><small>${cnt(n)}</small></button>`).join('')}</div>
-  <div class="entabs kind" role="tablist"><button class="${tab==='lex'?'on':''}" data-tab="lex">📖 Слова<small>${cnt(g,'lex')}</small></button><button class="${tab==='gram'?'on':''}" data-tab="gram">🧩 Грамматика<small>${cnt(g,'gram')}</small></button></div>
-  <div class="units">${list.map((u,li)=>{const r=en.units[u.id]||[];const ui=UNITS.indexOf(u);const prevDone=li===0||r.some(Boolean)||(en.units[list[li-1].id]||[]).filter(Boolean).length>=1;
-    const sub=u.kind==='gram'?(u.ex[0]?esc(u.ex[0][0]):''):u.w.slice(0,4).map(w=>esc(w[0])).join(', ')+'…';
-    return `<div class="card unit en ${u.kind}"><div class="ue">${u.e}</div><h3>${esc(u.ru)}</h3><p class="muted" style="font-size:13px">${sub}</p>
-    <div class="lessons">${lessonNames(u).map((l,i)=>{const open=prevDone&&(i===0||r[i-1]);return `<button class="lesson ${open?'':'lock'}" ${open?`data-les="${ui}:${i}"`:''}>${open?'':'🔒 '}${l}<span class="s">${r[i]?'★'.repeat(r[i])+'☆'.repeat(3-r[i]):'☆☆☆'}</span></button>`}).join('')}</div></div>`}).join('')}</div>`;
+  <div class="entabs kind" role="tablist">
+    <button class="${tab==='lex'?'on':''}" data-tab="lex">📖 Слова<small>${cnt(g,'lex')}</small></button>
+    <button class="${tab==='gram'?'on':''}" data-tab="gram">🧩 Грамматика<small>${cnt(g,'gram')}</small></button>
+    <button class="${tab==='phonics'?'on':''}" data-tab="phonics">🔤 Фонетика<small>${phDone}/${phList.length}</small></button>
+    <button class="${tab==='stories'?'on':''}" data-tab="stories">📚 Истории<small>${stDone}/${stList.length}</small></button>
+  </div>
+  ${content}`;
+  M.querySelector('#enSmartGo').onclick=()=>startSmartSession(M,g);
   M.querySelectorAll('[data-grade]').forEach(b=>b.onclick=()=>{en.grade=+b.dataset.grade;saveEn();renderEnglish(M)});
   M.querySelector('#toPlace').onclick=()=>startPlacement(M);
   M.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{en.tab=b.dataset.tab;saveEn();renderEnglish(M)});
   M.querySelectorAll('[data-les]').forEach(b=>b.onclick=()=>{const [u,l]=b.dataset.les.split(':').map(Number);startLesson(M,u,l)});
+  M.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{const p=EN_PHONICS.find(x=>x.id===b.dataset.ph);if(p)startPhonicsLesson(M,p)});
+  M.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const s=EN_STORIES.find(x=>x.id===b.dataset.st);if(s)startStory(M,s)});
 }
 
-/* ---------- проверка уровня: 12 вопросов, по 4 на ступень ---------- */
+/* ---------- проверка уровня: 12 вопросов, по 3 на каждую из 4 ступеней ---------- */
 function renderPlaceIntro(M){
   M.innerHTML=`<div class="screen-title"><button class="back" data-go="subjects">←</button><h1>Английский 🦁</h1></div>
   <div class="quiz"><div class="card result"><div style="font-size:64px">🧭</div><h2 style="font-size:26px;font-weight:900">С какой ступени начнём?</h2>
-  <p class="muted" style="margin:10px auto 0;max-width:460px">В английском три ступени. Они примерно совпадают с 2, 3 и 4 классом, но выбирать лучше по знаниям: кто-то учит язык с детского сада, а кто-то только начинает.</p>
+  <p class="muted" style="margin:10px auto 0;max-width:460px">В английском 4 ступени — от самых основ (2 класс, Pre-A1) до уверенного 5 класса (A2 Flyers). Выбирать лучше по знаниям, а не по классу.</p>
   <p class="muted" style="margin:8px auto 0;max-width:460px">Ответь на 12 вопросов, и мы подскажем ступень. Ошибаться не страшно: это не оценка.</p>
-  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn v" id="pgo">Пройти проверку</button><button class="btn" id="pskip">Начать с ступени 1</button></div></div></div>`;
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn v" id="pgo">Пройти проверку</button><button class="btn" id="pskip">Выбрать ступень вручную</button></div></div></div>`;
   M.querySelector('#pgo').onclick=()=>startPlacement(M);
-  M.querySelector('#pskip').onclick=()=>{en.placed=true;en.grade=2;saveEn();renderEnglish(M)};
+  M.querySelector('#pskip').onclick=()=>{en.placed=true;en.grade=3;saveEn();renderEnglish(M)};
 }
 function placementQuestions(){
   const qs=[];
   for(const [g] of EN_GRADES){
-    const lex=shuffle(UNITS.filter(u=>u.g===g&&u.kind==='lex')).slice(0,2);
+    const lex=shuffle(UNITS.filter(u=>u.g===g&&u.kind==='lex')).slice(0,1);
     for(const u of lex){const w=shuffle(u.w)[0];qs.push({g,type:'word',ask:'Как это по-английски?',show:w[1],ru:w[2],a:w[0],o:shuffle([w,...shuffle(u.w.filter(o=>o!==w)).slice(0,2)]).map(o=>o[0])})}
     const gram=shuffle(UNITS.filter(u=>u.g===g&&u.kind==='gram')).slice(0,2);
     for(const u of gram){const q=shuffle(u.q)[0];qs.push({g,type:'gram',ask:'Выбери верный вариант',s:q[0],ru:q[4],a:q[1],o:shuffle(q.slice(1,4).filter(Boolean))})}
@@ -1501,7 +1633,7 @@ function placementQuestions(){
   return qs;
 }
 function startPlacement(M){
-  const qs=placementQuestions();let i=0;const right={2:0,3:0,4:0};
+  const qs=placementQuestions();let i=0;const right={2:0,3:0,4:0,5:0};
   function draw(){const q=qs[i];
     const top=q.type==='word'?`<div class="big">${q.show}</div><div class="ru" style="font-weight:800;color:var(--muted)">${esc(q.ru)}</div>`:`<div class="sent">${esc(q.s).replace('___','<span class="gap">____</span>')}</div><div class="muted" style="font-weight:700">${esc(q.ru)}</div>`;
     M.innerHTML=`<div class="quiz"><div class="qtop"><button class="back" id="qx">✕</button><div class="qbar"><i style="width:${i/qs.length*100}%"></i></div><b>🧭</b></div>
@@ -1510,22 +1642,204 @@ function startPlacement(M){
     <button class="hint" id="pdk">🤷 Не знаю</button></div></div>`;
     M.querySelector('#qx').onclick=()=>renderEnglish(M);
     const go=ok=>{if(ok)right[q.g]++;i++;i<qs.length?draw():done()};
-    // без подсветки верного ответа: это проверка, а не урок
     M.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>go(q.o[+b.dataset.p]===q.a));
     M.querySelector('#pdk').onclick=()=>go(false);
   }
   function done(){
-    let rec=2;if(right[2]>=3){rec=3;if(right[3]>=3)rec=4}
+    let rec=2;if(right[2]>=2){rec=3;if(right[3]>=2){rec=4;if(right[4]>=2)rec=5}}
     const st=EN_GRADES.find(e=>e[0]===rec);en.placed=true;en.grade=rec;en.tab='lex';en.placement={date:today(),right};saveEn();
-    const total=right[2]+right[3]+right[4];
-    M.innerHTML=`<div class="quiz"><div class="card result"><div style="font-size:64px">🚀</div><h2 style="font-size:28px;font-weight:900">Тебе подойдёт ${st[1]}</h2>
-    <p class="muted" style="margin-top:8px">Верно ${total} из ${qs.length}. ${rec===2?'Начнём с основ: слова и первые правила.':rec===3?'Основы ты знаешь, двигаемся дальше.':'Отличные знания! Тебе — самые сложные темы.'}</p>
-    <p class="muted" style="margin-top:6px;font-size:14px">Ступень можно поменять в любой момент, а темы с прошлых ступеней всегда открыты для повторения.</p>
+    const total=right[2]+right[3]+right[4]+right[5];
+    M.innerHTML=`<div class="quiz"><div class="card result"><div style="font-size:64px">🚀</div><h2 style="font-size:28px;font-weight:900">Тебе подойдёт ${st[1]} (${st[2]})</h2>
+    <p class="muted" style="margin-top:8px">Верно ${total} из ${qs.length}. ${rec===2?'Начнём с основ: слова и первые правила.':rec===3?'Отлично! Уровень A1 Movers — слова, фонетика и первые истории.':rec===4?'Уверенная база! Идём дальше к сложным темам.':'Супер! Уровень 5 класса (A2 Flyers) — продвинутая грамматика и живые истории.'}</p>
+    <p class="muted" style="margin-top:6px;font-size:14px">Ступень можно поменять в любой момент, а темы прошлых ступеней всегда открыты.</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn v" id="pok">К темам</button></div></div></div>`;
     M.querySelector('#pok').onclick=()=>renderEnglish(M);
   }
   draw();
 }
+
+/* ---------- Умная тренировка дня (SRS + интерливинг) ---------- */
+function startSmartSession(M,g){
+  const lexUnits=UNITS.filter(u=>u.g===g&&u.kind==='lex');
+  const gramUnits=UNITS.filter(u=>u.g===g&&u.kind==='gram');
+  const phUnits=(typeof EN_PHONICS!=='undefined'?EN_PHONICS:[]).filter(p=>g<=3?p.g===3:p.g===5);
+  const qs=[];const used=new Set();
+  const addWordTask=(u,w,idx)=>{
+    const k='w:'+u.id+':'+w[0];if(used.has(k))return;used.add(k);
+    const o=shuffle([w,...shuffle(u.w.filter(x=>x!==w)).slice(0,3)]);
+    const kinds=['phrase','hear2word','ru2word','word2ru'];
+    const kind=kinds[idx%kinds.length];
+    const t=u.tpl[Math.floor(Math.random()*u.tpl.length)];
+    qs.push({type:kind,w,o,t,srsKey:k,u});
+  };
+  const addGramTask=(u,q)=>{
+    const k='g:'+u.id+':'+q[0].slice(0,24);if(used.has(k))return;used.add(k);
+    qs.push({type:'gchoose',s:q[0],a:q[1],o:shuffle(q.slice(1,4).filter(Boolean)),ru:q[4],srsKey:k,u});
+  };
+  // 1. Сначала просроченные / трудные из SRS
+  const s=en.srs||{},td=today();
+  const dueKeys=Object.keys(s).filter(k=>s[k]&&(s[k].due<=td||(s[k].err>0&&s[k].box<=2)));
+  for(const k of shuffle(dueKeys)){
+    if(qs.length>=4)break;
+    if(k.startsWith('w:')){
+      const [,uid,word]=k.split(':');const u=UNITS.find(x=>x.id===uid);
+      if(u&&u.kind==='lex'){const w=u.w.find(x=>x[0]===word);if(w)addWordTask(u,w,qs.length)}
+    }else if(k.startsWith('g:')){
+      const [,uid,pref]=k.split(':');const u=UNITS.find(x=>x.id===uid);
+      if(u&&u.kind==='gram'){const q=u.q.find(x=>x[0].startsWith(pref));if(q)addGramTask(u,q)}
+    }
+  }
+  // 2. Добираем интерливингом из текущего класса (слова + грамматика + фонетика)
+  for(const u of shuffle(lexUnits)){if(qs.length>=4)break;addWordTask(u,shuffle(u.w)[0],qs.length)}
+  for(const u of shuffle(gramUnits)){if(qs.length>=7)break;addGramTask(u,shuffle(u.q)[0])}
+  if(phUnits.length&&qs.length<8){
+    const p=shuffle(phUnits)[0],pq=shuffle(p.q)[0];
+    qs.push({type:'phq',ask:pq.ask,hear:pq.hear,a:pq.a,o:shuffle(pq.o),srsKey:'p:'+p.id+':'+pq.a,u:{e:p.e,ru:p.ru,rule:[p.rule]}});
+  }
+  const mix=shuffle(qs).slice(0,8);
+  let i=0,correct=0,mistakes=0,locked=false;
+  const next=()=>{i++;locked=false;i<mix.length?draw():finish()};
+  const answer=(btn,ok,spoken,srsKey)=>{
+    if(locked)return;
+    srsRecord(srsKey,ok);
+    if(ok){locked=true;btn.classList.add('ok');correct++;say(spoken);setTimeout(next,950)}
+    else{btn.classList.add('bad');mistakes++;setTimeout(()=>btn.classList.remove('bad'),400)}
+  };
+  function draw(){
+    const q=mix[i],w=q.w;let body='',speak=w?w[0]:(q.hear||'');
+    const optBtns=kind=>`<div class="opts">${q.o.map((o,j)=>`<button class="opt" data-o="${j}">${kind==='ru'?esc(o[2]):esc(o[0])}</button>`).join('')}</div>`;
+    const sayBtn=`<button class="say" id="sayb">🔊 Послушать</button>`;
+    if(q.type==='phrase'){const [en1,ru1]=q.t;speak=en1.replace('___',w[0]);body=`<div class="ask">Умная тренировка · Вставь слово во фразу · <b>${esc(ru1)}</b></div><div class="big">${w[1]}</div><div class="word" style="font-size:28px">${esc(en1).replace('___','<span style="color:var(--en)">____</span>')}</div>${optBtns('en')}`}
+    else if(q.type==='hear2word'){body=`<div class="ask">Умная тренировка · Послушай и выбери слово</div><div class="big">🎧</div>${sayBtn}${optBtns('en')}`}
+    else if(q.type==='ru2word'){body=`<div class="ask">Умная тренировка · Переведи на английский</div><div class="word">${esc(w[2])}</div>${optBtns('en')}`}
+    else if(q.type==='word2ru'){body=`<div class="ask">Умная тренировка · Что значит слово?</div><div class="word">${esc(w[0])}</div>${sayBtn}${optBtns('ru')}`}
+    else if(q.type==='gchoose'){speak=q.s.replace('___',q.a);body=`<div class="ask">Грамматика · <b>${esc(q.ru)}</b></div><div class="sent">${esc(q.s).replace('___','<span class="gap">____</span>')}</div><div class="opts">${q.o.map((o,j)=>`<button class="opt" data-g="${j}">${esc(o)}</button>`).join('')}</div><button class="hint" id="hint">💡 Подсказка</button><div class="hintbox" id="hintbox" hidden></div>`}
+    else if(q.type==='phq'){speak=q.hear;body=`<div class="ask">Фонетика · ${esc(q.ask)}</div><div class="big">🎧</div>${sayBtn}<div class="opts">${q.o.map((o,j)=>`<button class="opt" data-g="${j}">${esc(o)}</button>`).join('')}</div>`}
+    M.innerHTML=`<div class="quiz"><div class="qtop"><button class="back" id="qx">✕</button><div class="qbar"><i style="width:${i/mix.length*100}%"></i></div><b>🎯 ${i+1}/${mix.length}</b></div><div class="card qcard">${body}</div></div>`;
+    M.querySelector('#qx').onclick=()=>{saveEn();renderEnglish(M)};
+    const sb=M.querySelector('#sayb');if(sb)sb.onclick=()=>say(speak);
+    if(['hear2word','word2ru','phq'].includes(q.type))setTimeout(()=>say(speak),250);
+    M.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>answer(b,q.o[+b.dataset.o]===w,q.type==='phrase'?speak:w[0],q.srsKey));
+    M.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{
+      const ok=q.o[+b.dataset.g]===q.a;answer(b,ok,speak,q.srsKey);
+      if(ok){const gp=M.querySelector('.gap');if(gp){gp.textContent=q.a;gp.classList.add('fill')}}
+    });
+    const hb=M.querySelector('#hint');
+    if(hb&&q.u){let step=0;hb.onclick=()=>{
+      const box=M.querySelector('#hintbox');box.hidden=false;
+      if(step===0&&q.u.hint){box.innerHTML='🤔 '+esc(q.u.hint);hb.textContent='📖 Показать правило и пример';step=1}
+      else{box.innerHTML=(q.u.rule?q.u.rule[0]:'')+(q.u.ex&&q.u.ex[0]?`<br><br><b>Пример:</b> ${esc(q.u.ex[0][0])} — ${esc(q.u.ex[0][1])}`:'');hb.remove()}
+    }}
+  }
+  function finish(){
+    const gain=correct*6+(mistakes===0?25:10);en.xp=(en.xp||0)+gain;
+    const t=today();en.days[t]=en.days[t]||{lessons:0,correct:0};en.days[t].lessons++;en.days[t].correct+=correct;saveEn();
+    M.innerHTML=`<div class="quiz"><div class="card result"><div style="font-size:64px">🎯</div><h2 style="font-size:28px;font-weight:900">${mistakes===0?'Идеальная тренировка!':'Тренировка дня пройдена!'}</h2>
+    <p class="muted" style="margin-top:8px">Верно: ${correct} из ${mix.length} · ошибок: ${mistakes} · +${gain} ⭐</p>
+    <p class="muted" style="font-size:13px;margin-top:6px">Слова и правила с ошибками алгоритм автоматически вернёт на повторение завтра.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn v" id="again">Ещё 8 заданий</button><button class="btn" id="tolist">К темам</button></div></div></div>`;
+    M.querySelector('#again').onclick=()=>startSmartSession(M,g);
+    M.querySelector('#tolist').onclick=()=>renderEnglish(M);celebrateIfGrew();
+  }
+  draw();
+}
+
+/* ---------- Системная фонетика (Phonics) ---------- */
+function startPhonicsLesson(M,p){
+  let phase='intro',i=0,correct=0,mistakes=0,locked=false;
+  const qs=shuffle(p.q).map(q=>({...q,o:shuffle(q.o)}));
+  function draw(){
+    if(phase==='intro'){
+      M.innerHTML=`<div class="quiz"><div class="qtop"><button class="back" id="qx">✕</button><div class="qbar"><i style="width:15%"></i></div><b>${p.e}</b></div>
+      <div class="card qcard"><div class="rule"><div class="ask">Фонетика · слушай и запоминай звуки</div><h2>${p.e} ${esc(p.ru)}</h2><p>${p.rule}</p>
+      <div class="ph-grid">${p.pairs.map((x,j)=>`<button class="ph-card" data-pw="${j}"><span class="pe">${x[3]}</span><b>${esc(x[0])}</b><span class="ipa">${esc(x[1])}</span><small>${esc(x[2])}</small></button>`).join('')}</div>
+      <div style="text-align:center"><button class="btn v" id="phGo">Понятно, проверяем слух →</button></div></div></div></div>`;
+      M.querySelector('#qx').onclick=()=>renderEnglish(M);
+      M.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>say(p.pairs[+b.dataset.pw][0]));
+      M.querySelector('#phGo').onclick=()=>{phase='quiz';draw()};
+      return;
+    }
+    const q=qs[i];
+    M.innerHTML=`<div class="quiz"><div class="qtop"><button class="back" id="qx">✕</button><div class="qbar"><i style="width:${(i+1)/(qs.length+1)*100}%"></i></div><b>${p.e}</b></div>
+    <div class="card qcard"><div class="ask">${esc(q.ask)}</div><div class="big">🎧</div><button class="say" id="sayb">🔊 Послушать слово</button>
+    <div class="opts">${q.o.map((o,j)=>`<button class="opt" data-po="${j}">${esc(o)}</button>`).join('')}</div></div></div>`;
+    M.querySelector('#qx').onclick=()=>renderEnglish(M);
+    M.querySelector('#sayb').onclick=()=>say(q.hear);
+    setTimeout(()=>say(q.hear),250);
+    M.querySelectorAll('[data-po]').forEach(b=>b.onclick=()=>{
+      if(locked)return;
+      const ok=q.o[+b.dataset.po]===q.a;
+      if(ok){locked=true;b.classList.add('ok');correct++;say(q.hear);setTimeout(()=>{i++;locked=false;i<qs.length?draw():finish()},850)}
+      else{b.classList.add('bad');mistakes++;setTimeout(()=>b.classList.remove('bad'),400)}
+    });
+  }
+  function finish(){
+    const stars=mistakes===0?3:mistakes<=2?2:1;
+    en.phonics=en.phonics||{};en.phonics[p.id]=Math.max(en.phonics[p.id]||0,stars);
+    const gain=correct*5+(stars===3?20:10);en.xp=(en.xp||0)+gain;
+    const t=today();en.days[t]=en.days[t]||{lessons:0,correct:0};en.days[t].lessons++;en.days[t].correct+=correct;saveEn();
+    M.innerHTML=`<div class="quiz"><div class="card result"><div class="ask muted">Фонетика · ${esc(p.ru)}</div><div class="stars">${'⭐'.repeat(stars)}${'<span style="opacity:.2">⭐</span>'.repeat(3-stars)}</div>
+    <h2 style="font-size:28px;font-weight:900">${stars===3?'Идеальный слух!':'Отличная работа!'}</h2>
+    <p class="muted" style="margin-top:8px">Верно: ${correct} из ${qs.length} · ошибок: ${mistakes} · +${gain} ⭐</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn v" id="again">Ещё раз</button><button class="btn" id="tolist">К темам</button></div></div></div>`;
+    M.querySelector('#again').onclick=()=>startPhonicsLesson(M,p);
+    M.querySelector('#tolist').onclick=()=>renderEnglish(M);celebrateIfGrew();
+  }
+  draw();
+}
+
+/* ---------- Интерактивные истории (Comprehensible Input i+1) ---------- */
+function startStory(M,st){
+  let phase='read',i=0,correct=0,mistakes=0,locked=false;
+  const qs=st.qs.map(q=>({...q,o:shuffle(q.o)}));
+  function draw(){
+    if(phase==='read'){
+      M.innerHTML=`<div class="quiz"><div class="qtop"><button class="back" id="qx">✕</button><div class="qbar"><i style="width:25%"></i></div><b>${st.e}</b></div>
+      <div class="card qcard"><div class="ask">${esc(st.level)} · Живая история</div><h2 style="margin:6px 0 4px">${st.e} ${esc(st.title)}</h2><p class="muted" style="font-size:13px">${esc(st.ru)}</p>
+      <div style="margin:10px 0"><button class="say" id="stAll">🔊 Послушать всю историю</button></div>
+      <div class="st-chat">${st.lines.map((l,idx)=>`<div class="st-line">
+        <div class="st-head"><span>${esc(l[0])}</span><div><button class="st-mini" data-sl="${idx}">🔊</button> <button class="st-mini" data-tr="${idx}">👁 Перевод</button></div></div>
+        <div class="st-en">${esc(l[1])}</div>
+        <div class="st-ru" id="str_${idx}" hidden>${esc(l[2])}</div>
+      </div>`).join('')}</div>
+      <button class="btn v" id="stQuiz">Ответить на вопросы по истории →</button></div></div>`;
+      M.querySelector('#qx').onclick=()=>renderEnglish(M);
+      M.querySelector('#stAll').onclick=()=>say(st.lines.map(l=>l[1]).join(' '));
+      M.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>say(st.lines[+b.dataset.sl][1]));
+      M.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{const el=M.querySelector('#str_'+b.dataset.tr);if(el)el.hidden=!el.hidden});
+      M.querySelector('#stQuiz').onclick=()=>{phase='quiz';draw()};
+      return;
+    }
+    const q=qs[i];
+    M.innerHTML=`<div class="quiz"><div class="qtop"><button class="back" id="qx">✕</button><div class="qbar"><i style="width:${(i+1)/(qs.length+1)*100}%"></i></div><b>${st.e}</b></div>
+    <div class="card qcard"><div class="ask">Понимание истории · ${i+1} из ${qs.length}</div>
+    <div class="sent" style="font-size:24px">${esc(q.ask)}</div><div class="muted" style="font-weight:700;font-size:14px">${esc(q.ru)}</div>
+    <button class="say" id="sayb" style="margin-top:10px">🔊 Послушать вопрос</button>
+    <div class="opts">${q.o.map((o,j)=>`<button class="opt" data-so="${j}">${esc(o)}</button>`).join('')}</div></div></div>`;
+    M.querySelector('#qx').onclick=()=>renderEnglish(M);
+    M.querySelector('#sayb').onclick=()=>say(q.ask);
+    M.querySelectorAll('[data-so]').forEach(b=>b.onclick=()=>{
+      if(locked)return;
+      const ok=q.o[+b.dataset.so]===q.a;
+      if(ok){locked=true;b.classList.add('ok');correct++;say(q.a);setTimeout(()=>{i++;locked=false;i<qs.length?draw():finish()},900)}
+      else{b.classList.add('bad');mistakes++;setTimeout(()=>b.classList.remove('bad'),400)}
+    });
+  }
+  function finish(){
+    const stars=mistakes===0?3:mistakes<=1?2:1;
+    en.stories=en.stories||{};en.stories[st.id]=Math.max(en.stories[st.id]||0,stars);
+    const gain=correct*8+(stars===3?20:10);en.xp=(en.xp||0)+gain;
+    const t=today();en.days[t]=en.days[t]||{lessons:0,correct:0};en.days[t].lessons++;en.days[t].correct+=correct;saveEn();
+    M.innerHTML=`<div class="quiz"><div class="card result"><div class="ask muted">История · ${esc(st.title)}</div><div class="stars">${'⭐'.repeat(stars)}${'<span style="opacity:.2">⭐</span>'.repeat(3-stars)}</div>
+    <h2 style="font-size:28px;font-weight:900">${stars===3?'Ты всё понял(а)!':'История пройдена!'}</h2>
+    <p class="muted" style="margin-top:8px">Верно: ${correct} из ${qs.length} · ошибок: ${mistakes} · +${gain} ⭐</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn v" id="again">Перечитать</button><button class="btn" id="tolist">К историям</button></div></div></div>`;
+    M.querySelector('#again').onclick=()=>startStory(M,st);
+    M.querySelector('#tolist').onclick=()=>renderEnglish(M);celebrateIfGrew();
+  }
+  draw();
+}
+
 const clean=t=>t.toLowerCase().replace(/[^a-z]/g,'');
 function makeQuestions(u,l){
   if(u.kind==='gram')return makeGramQuestions(u,l);
@@ -1555,13 +1869,14 @@ function startLesson(M,ui,l){
   const u=UNITS[ui];const qs=makeQuestions(u,l);let i=0,mistakes=0,correct=0,locked=false;
   const scored=qs.filter(q=>q.type!=='card'&&q.type!=='rule').length;
   const next=()=>{i++;locked=false;i<qs.length?draw():finish()};
-  const answer=(btn,ok,spoken)=>{if(locked)return;if(ok){locked=true;btn.classList.add('ok');correct++;say(spoken);setTimeout(next,u.kind==='gram'?1300:850)}else{btn.classList.add('bad');mistakes++;setTimeout(()=>btn.classList.remove('bad'),400)}};
+  const answer=(btn,ok,spoken,srsKey)=>{if(locked)return;srsRecord(srsKey,ok);if(ok){locked=true;btn.classList.add('ok');correct++;say(spoken);setTimeout(next,u.kind==='gram'?1300:850)}else{btn.classList.add('bad');mistakes++;setTimeout(()=>btn.classList.remove('bad'),400)}};
   const spellOut=w=>clean(w).toUpperCase().split('').join(' · ');
   function draw(){const q=qs[i];const w=q.w;let body='',speak=w?w[0]:'';
     const optBtns=(kind)=>`<div class="opts">${q.o.map((o,j)=>`<button class="opt ${kind==='emo'?'emo':''}" data-o="${j}">${kind==='emo'?o[1]:kind==='ru'?esc(o[2]):esc(o[0])}</button>`).join('')}</div>`;
     const sayBtn=`<button class="say" id="sayb">🔊 Послушать</button>`;
+    const micHtml=EN_SR?`<button class="micbtn" id="micb">🎤 Скажи вслух</button><div class="micfb" id="micfb"></div>`:'';
     switch(q.type){
-      case 'card':body=`<div class="fc"><div class="ask">Новое слово</div><div class="big">${w[1]}</div><div class="word">${esc(w[0])}</div>${u.spellOut?`<div class="spellout">${spellOut(w[0])}</div>`:''}<div class="ru">${esc(w[2])}</div>${sayBtn}<button class="btn v" id="nextb" style="margin:18px auto 0">Дальше →</button></div>`;
+      case 'card':body=`<div class="fc"><div class="ask">Новое слово</div><div class="big">${w[1]}</div><div class="word">${esc(w[0])}</div>${u.spellOut?`<div class="spellout">${spellOut(w[0])}</div>`:''}<div class="ru">${esc(w[2])}</div><div>${sayBtn}${micHtml}</div><button class="btn v" id="nextb" style="margin:18px auto 0">Дальше →</button></div>`;
         if(u.spellOut)speak=clean(w[0]).toUpperCase().split('').join(', ')+'. '+w[0];break;
       case 'hear2pic':body=`<div class="ask">Послушай и выбери картинку</div><div class="big">🎧</div>${sayBtn}${optBtns('emo')}`;break;
       case 'hear2word':body=`<div class="ask">Послушай и выбери слово</div><div class="big">🎧</div>${sayBtn}${optBtns('en')}`;break;
@@ -1573,26 +1888,32 @@ function startLesson(M,ui,l){
       case 'rule':speak=u.ex.map(e=>e[0]).join(' ');body=`<div class="rule"><div class="ask">Правило</div><div class="big" style="font-size:64px">${u.e}</div><h2>${esc(u.ru)}</h2>${u.rule.map(r=>`<p>${r}</p>`).join('')}
         <div class="exs">${u.ex.map((e,j)=>`<button class="ex" data-ex="${j}"><b>🔊 ${esc(e[0])}</b><span>${esc(e[1])}</span></button>`).join('')}</div><button class="btn v" id="nextb" style="margin:18px auto 0">Понятно, тренируемся →</button></div>`;break;
       case 'gchoose':speak=q.s.replace('___',q.a);body=`<div class="ask">Выбери верный вариант · <span style="font-weight:700">${esc(q.ru)}</span></div><div class="sent">${esc(q.s).replace('___','<span class="gap">____</span>')}</div>
-        <div class="opts">${q.o.map((o,j)=>`<button class="opt" data-g="${j}">${esc(o)}</button>`).join('')}</div><button class="hint" id="hint">💡 Подсказка</button><div class="hintbox" id="hintbox" hidden>${u.rule[0]}</div>`;break;
+        <div class="opts">${q.o.map((o,j)=>`<button class="opt" data-g="${j}">${esc(o)}</button>`).join('')}</div><button class="hint" id="hint">💡 Подсказка</button><div class="hintbox" id="hintbox" hidden></div>`;break;
       case 'gorder':{speak=q.s;const words=q.s.split(' ');let sh;do{sh=shuffle(words.map((t,j)=>[t,j]))}while(words.length>1&&sh.every((p,j)=>p[1]===j));q.sh=sh;
         body=`<div class="ask">Собери предложение · <span style="font-weight:700">${esc(q.ru)}</span></div><div class="big" style="font-size:52px">${u.e}</div><div class="wslots" id="wslots"></div><div class="letters">${sh.map((p,j)=>`<button class="letter wtile" data-w="${j}">${esc(p[0])}</button>`).join('')}</div><button class="say" id="undo" style="margin-top:14px">⌫ Стереть</button>`;break}
     }
     M.innerHTML=`<div class="quiz"><div class="qtop"><button class="back" id="qx">✕</button><div class="qbar"><i style="width:${i/qs.length*100}%"></i></div><b>${u.e}</b></div><div class="card qcard">${body}</div></div>`;
     M.querySelector('#qx').onclick=()=>renderEnglish(M);
     const sb=M.querySelector('#sayb');if(sb)sb.onclick=()=>say(speak);
+    if(q.type==='card')bindMic(M.querySelector('#micb'),M.querySelector('#micfb'),w[0]);
     if(['card','hear2pic','hear2word','word2ru'].includes(q.type))setTimeout(()=>say(speak),250);
     if(q.type==='card'||q.type==='rule')M.querySelector('#nextb').onclick=next;
     M.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>say(u.ex[+b.dataset.ex][0]));
-    M.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>answer(b,q.o[+b.dataset.o]===w,q.type==='phrase'?speak:w[0]));
-    M.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const ok=q.o[+b.dataset.g]===q.a;answer(b,ok,speak);
+    M.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>answer(b,q.o[+b.dataset.o]===w,q.type==='phrase'?speak:w[0],'w:'+u.id+':'+w[0]));
+    M.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const ok=q.o[+b.dataset.g]===q.a;answer(b,ok,speak,'g:'+u.id+':'+q.s.slice(0,24));
       if(ok){const gp=M.querySelector('.gap');if(gp){gp.textContent=q.a;gp.classList.add('fill')}}});
-    const hb=M.querySelector('#hint');if(hb)hb.onclick=()=>{M.querySelector('#hintbox').hidden=false;hb.remove()};
+    const hb=M.querySelector('#hint');
+    if(hb){let hstep=0;hb.onclick=()=>{
+      const box=M.querySelector('#hintbox');box.hidden=false;
+      if(hstep===0&&u.hint){box.innerHTML='🤔 '+esc(u.hint);hb.textContent='📖 Показать правило и пример';hstep=1}
+      else{box.innerHTML=u.rule[0]+(u.ex&&u.ex[0]?`<br><br><b>Пример:</b> ${esc(u.ex[0][0])} — ${esc(u.ex[0][1])}`:'');hb.remove()}
+    }}
     if(q.type==='spell'){const target=clean(w[0]);let typed=[];const slots=[...M.querySelectorAll('.slot')];
       const upd=()=>slots.forEach((s,j)=>s.textContent=typed[j]!=null?q.letters[typed[j]]:'');
       M.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{if(locked)return;typed.push(+b.dataset.l);b.classList.add('used');upd();
         if(typed.length===target.length){const got=typed.map(j=>q.letters[j]).join('');
-          if(got===target){locked=true;correct++;slots.forEach(s=>s.style.borderColor='var(--ok)');say(w[0]);setTimeout(next,900)}
-          else{mistakes++;M.querySelector('#slots').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:300});
+          if(got===target){locked=true;correct++;srsRecord('w:'+u.id+':'+w[0],true);slots.forEach(s=>s.style.borderColor='var(--ok)');say(w[0]);setTimeout(next,900)}
+          else{mistakes++;srsRecord('w:'+u.id+':'+w[0],false);M.querySelector('#slots').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:300});
             setTimeout(()=>{typed=[];M.querySelectorAll('.letter').forEach(x=>x.classList.remove('used'));upd()},450)}}});
       M.querySelector('#undo').onclick=()=>{const j=typed.pop();if(j!=null)M.querySelector(`[data-l="${j}"]`).classList.remove('used');upd()}}
     if(q.type==='gorder'){const target=q.s.split(' ');let typed=[];const box=M.querySelector('#wslots');

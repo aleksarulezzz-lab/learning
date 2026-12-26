@@ -23,12 +23,18 @@ jobs:
           repository: aleksarulezzz-lab/olympiad-math-trainer
           path: olympiad-math-trainer
 
+      - name: Checkout chineese (Китайский)
+        uses: actions/checkout@v4
+        with:
+          repository: aleksarulezzz-lab/chineese
+          path: chineese
+
       - name: Install yc CLI
         run: |
           curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n
           echo "$HOME/yc/bin" >> "$GITHUB_PATH"
 
-      - name: Sync learning/ and olympiad-math-trainer/ to bucket aleksarulezzz.ru
+      - name: Sync learning/, olympiad-math-trainer/, and chineese/ to bucket aleksarulezzz.ru
         env:
           YC_SA_KEY_JSON: ${{ secrets.YC_SA_KEY_JSON }}
           YC_FOLDER_ID: ${{ secrets.YC_FOLDER_ID }}
@@ -67,4 +73,9 @@ jobs:
             --cache-control "no-cache" \
             --exclude ".git/*" --exclude "tests/*" --exclude "node_modules/*" --exclude "package*.json" --exclude "README.md" --exclude "*.md" --exclude ".gitignore" --exclude ".nojekyll"
 
-          echo "Готово! Обновлены https://${BUCKET}/learning/ и https://${BUCKET}/olympiad-math-trainer/"
+          # 3. Выгружаем тренажёр по китайскому (chineese/)
+          aws --endpoint-url=https://storage.yandexcloud.net s3 sync chineese/ "s3://${BUCKET}/chineese/" \
+            --cache-control "no-cache" \
+            --exclude ".git/*" --exclude "README.md" --exclude "server.py" --exclude "*.command" --exclude ".gitignore"
+
+          echo "Готово! Обновлены learning/, olympiad-math-trainer/ и chineese/ на https://${BUCKET}/"

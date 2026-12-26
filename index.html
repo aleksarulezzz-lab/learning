@@ -659,6 +659,30 @@ html:not([data-theme="dark"]) .c-hero .btn::before,html:not([data-theme="dark"])
 .streak{background:linear-gradient(90deg,rgba(255,236,200,.7),rgba(255,220,200,.45))}
 .c-lvl{background:var(--glass-sheen),radial-gradient(90% 80% at 100% 0%,rgba(190,160,255,.5),transparent 60%),linear-gradient(160deg,rgba(240,234,255,.55),rgba(214,200,255,.45))}
 @media (max-width:760px){:root{--blur:blur(12px) saturate(160%)}}
+/* V36: переключатель профилей детей и кабинет родителя (152-ФЗ) */
+.profbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;margin:0 0 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.profbar .lbl{font-size:13px;font-weight:700;opacity:.78;margin-right:2px}
+.profpill{border:1.5px solid rgba(123,92,255,.28);background:rgba(255,255,255,.6);color:var(--ink);border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform .12s,background .12s}
+html[data-theme="dark"] .profpill{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22)}
+.profpill:hover{transform:translateY(-1px)}
+.profpill.on{background:linear-gradient(135deg,#7b5cff,#4fb6ff);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(123,92,255,.35)}
+.zvmodal{position:fixed;inset:0;z-index:9999;background:rgba(12,8,34,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px}
+.zvmodal[hidden]{display:none}
+.zvmodal-box{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.zvmodal-box h2{margin:0 0 8px;font-size:20px}
+.zvmodal-box h3{margin:14px 0 8px;font-size:15px}
+.zvform{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.zvform input[type="email"],.zvform input[type="password"],.zvform input[type="text"],.zvform select,.zvform textarea{padding:10px 12px;border:1.5px solid rgba(123,92,255,.28);border-radius:12px;font:inherit;font-size:14px;background:rgba(255,255,255,.85);color:#1a1533}
+.zvchk{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.4;cursor:pointer}
+.zvchk input{margin-top:3px;width:16px;height:16px;flex:0 0 auto}
+.zverr{padding:8px 11px;border-radius:10px;background:#fef2f2;color:#991b1b;font-size:13px;font-weight:600;border:1px solid #fecaca}
+.zvchild{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1.5px solid rgba(123,92,255,.22);border-radius:14px;margin-bottom:8px;background:rgba(255,255,255,.55)}
+html[data-theme="dark"] .zvchild{background:rgba(255,255,255,.08)}
+.zvchild.on{border-color:#7b5cff;background:rgba(123,92,255,.14)}
+.zvav{display:flex;flex-wrap:wrap;gap:5px}
+.zvav button{border:1.5px solid rgba(123,92,255,.25);background:rgba(255,255,255,.7);border-radius:10px;padding:4px 8px;font-size:18px;cursor:pointer}
+.zvav button.on{border-color:#7b5cff;background:rgba(123,92,255,.2)}
+.zvrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 </style>
 </head>
 <body>
@@ -667,18 +691,21 @@ html:not([data-theme="dark"]) .c-hero .btn::before,html:not([data-theme="dark"])
     <div class="logo" title="Звездочёт"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.6 6.3L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.7z"/></svg></div>
     <nav class="nav" id="nav"></nav>
     <div class="spacer"></div>
-    <nav class="nav"><button data-theme-toggle title="Светлая или тёмная тема"><span class="ic tt-ic">🌙</span><span class="tt-l">Тёмная</span></button><button data-go="parents"><span class="ic">👨‍👩‍👧</span>Родителям</button></nav>
+    <nav class="nav"><button id="sideCabBtn" title="Кабинет родителя и профили детей"><span class="ic">👤</span>Кабинет</button><button data-theme-toggle title="Светлая или тёмная тема"><span class="ic tt-ic">🌙</span><span class="tt-l">Тёмная</span></button><button data-go="parents"><span class="ic">👨‍👩‍👧</span>Родителям</button></nav>
   </aside>
   <main id="main"></main>
 </div>
 <nav class="bnav" id="bnav"></nav>
 <div class="toast" id="toast"></div>
+<div class="zvmodal" id="zvModal" hidden></div>
 
 <script src="english-data.js"></script>
+<script src="zv-profiles.js"></script>
 <script>
 'use strict';
 /* ====================== настройки ====================== */
 const BRAND='Звездочёт';
+const PROFILES=window.ZV_PROFILES||null;
 // Пути к тренажёрам на том же домене (aleksarulezzz.ru). Общий домен = общий localStorage,
 // поэтому карта видит прогресс по математике и китайскому без серверов.
 const MATH_URL='../olympiad-math-trainer/';
@@ -690,7 +717,13 @@ const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}c
 const HUB_KEY='zv-hub-v1', EN_KEY='zv-english-v1';
 let hub=S.get(HUB_KEY,{avatar:null,game:{best:null,plays:{}},seen:[]});
 let en=S.get(EN_KEY,{units:{},xp:0,days:{}});
-const saveHub=()=>S.set(HUB_KEY,hub), saveEn=()=>S.set(EN_KEY,en);
+function reloadLocalState(){
+  hub=S.get(HUB_KEY,{avatar:null,game:{best:null,plays:{}},seen:[]});
+  en=S.get(EN_KEY,{units:{},xp:0,days:{}});
+}
+let _syncT=null;
+function syncSoon(){if(!PROFILES)return;clearTimeout(_syncT);_syncT=setTimeout(()=>PROFILES.saveCurrentChild(true),600)}
+const saveHub=()=>{S.set(HUB_KEY,hub);syncSoon()}, saveEn=()=>{S.set(EN_KEY,en);syncSoon()};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rnd=n=>Math.floor(Math.random()*n);
@@ -984,7 +1017,11 @@ function openSubject(k){
   const f=document.createElement('div');f.className='frame';
   f.innerHTML=`<div class="framebar"><button id="fback">← ${BRAND}</button><b>${title}</b><button id="fmap">🗺️ Моя карта</button></div><iframe src="${url}" title="${title}" allow="microphone; autoplay"></iframe>`;
   document.body.appendChild(f);document.body.style.overflow='hidden';
-  const close=to=>{f.remove();document.body.style.overflow='';const before=hub.lastXp||0;go(to);celebrateIfGrew()};
+  const close=async to=>{
+    if(PROFILES)await PROFILES.saveCurrentChild(true);
+    reloadLocalState();
+    f.remove();document.body.style.overflow='';go(to);celebrateIfGrew();
+  };
   f.querySelector('#fback').onclick=()=>close('home');f.querySelector('#fmap').onclick=()=>close('map');
 }
 function celebrateIfGrew(){const x=snapshot();const was=hub.seen||[];const now=x.badges.map((b,i)=>b?i:-1).filter(i=>i>=0);
@@ -1102,15 +1139,17 @@ function renderHome(M){
      <div class="subj-foot"><div class="minibar"><i style="width:${Math.round(pctv*100)}%"></i></div><span class="muted">${foot}</span></div></div>`;
   const nm=MATH_STEPS.find(v=>v>x.m.solved),nz=ZH_STEPS.find(v=>v>x.z.words);
   const enNext=enNextUnit();
+  const actCh=PROFILES?PROFILES.activeChild():null;
   M.innerHTML=`
   <div class="top">
-    <div class="ava" data-go="parents" title="Сменить героя" id="avaBtn">${hub.avatar||'🦊'}</div>
-    <div class="hello"><h1>Привет, ${BRAND}! 👋</h1><p>${greet}</p></div>
+    <div class="ava" data-go="parents" title="Сменить героя" id="avaBtn">${(actCh&&actCh.avatar)||hub.avatar||'🦊'}</div>
+    <div class="hello"><h1>Привет, ${esc(actCh?actCh.nick:BRAND)}! 👋</h1><p>${greet}</p></div>
     <div class="grow"></div>
     <div class="pill" title="Звёздные очки"><span class="n">⭐</span>${x.xp}</div>
     <div class="pill" title="Дней подряд"><span class="n">🔥</span>${x.streak}</div>
     <button class="pill themebtn" data-theme-toggle title="Светлая или тёмная тема" aria-label="Сменить тему"><span class="n tt-ic">🌙</span></button>
   </div>
+  ${profileBarHtml()}
   <div class="grid">
     <div class="card c-hero"><div class="sky" id="sky"></div>
       <div class="slides">${SLIDES.map((s,i)=>`<div class="slide ${i===0?'on':''}">${heroArt(s.art)}<span class="tag">${s.tag}</span><h2>${s.h}</h2><p>${s.p}</p><button class="btn" data-subj="${s.k}">▶ ${s.btn}</button></div>`).join('')}
@@ -1227,20 +1266,192 @@ function renderCollection(M){const x=snapshot();hub.seen=x.badges.map((b,i)=>b?i
   <p class="muted" style="margin-bottom:16px">Собрано ${x.badges.filter(Boolean).length} из ${BADGES.length}. Находки появляются за решённые задачи, слова, уроки и дни подряд.</p>
   <div class="units">${BADGES.map((b,i)=>`<div class="card" style="display:flex;gap:14px;align-items:center;padding:16px"><div class="badge ${x.badges[i]?'':'lock'}" style="width:62px;font-size:32px">${b[0]}</div><div><b>${esc(b[1])}</b><div class="muted" style="font-size:13px">${x.badges[i]?'Получено ✓':'Ещё не найдено'}</div></div></div>`).join('')}</div>`}
 
+/* ====================== профили детей и кабинет родителя (152-ФЗ) ====================== */
+function profileBarHtml(){
+  if(!PROFILES)return '';
+  const sess=PROFILES.getSession(),act=PROFILES.activeChild();
+  if(!sess){
+    return `<div class="profbar" id="profBar">
+      <span class="lbl">👨‍👩‍👧 Несколько детей на одном ноутбуке?</span>
+      <button type="button" class="profpill on" data-open-cab="reg">👤 Войти / Кабинет родителя (152-ФЗ)</button>
+      <span class="muted" style="font-size:12px">Раздельный прогресс по математике, китайскому и английскому + облако в РФ</span>
+    </div>`;
+  }
+  const kids=(sess.user.children||[]);
+  const pills=kids.map(c=>`<button type="button" class="profpill${act&&act.childId===c.childId?' on':''}" data-switch-child="${esc(c.childId)}">${esc(c.avatar||'⭐')} ${esc(c.nick)} · ${c.grade} кл.</button>`).join('');
+  return `<div class="profbar" id="profBar">
+    <span class="lbl">Сейчас занимается:</span>
+    ${pills||'<span class="muted" style="font-size:13px">Добавьте профили детей в кабинете</span>'}
+    <button type="button" class="profpill" data-open-cab="panel">⚙️ Кабинет${kids.length?'':' (добавить детей)'}</button>
+  </div>`;
+}
+
+async function switchProfile(childId){
+  if(!PROFILES)return;
+  const ch=await PROFILES.selectChild(childId);
+  if(!ch)return;
+  reloadLocalState();
+  go(route);
+  toast(`Профиль: ${ch.avatar||'⭐'} ${ch.nick} (${ch.grade} кл.)`);
+}
+
+function closeZvModal(){const m=document.getElementById('zvModal');if(m){m.hidden=true;m.innerHTML=''}}
+
+function openCabinetModal(tab){
+  if(!PROFILES)return;
+  const m=document.getElementById('zvModal');if(!m)return;
+  const sess=PROFILES.getSession();
+  m.hidden=false;
+  m.onclick=e=>{if(e.target===m)closeZvModal()};
+
+  if(!sess){
+    const isLogin=tab==='login';
+    m.innerHTML=`<div class="zvmodal-box">
+      <h2>👨‍👩‍👧 Личный кабинет родителя</h2>
+      <p class="muted" style="font-size:13px;margin:0 0 10px">По закону 152-ФЗ кабинет создаёт родитель (18+). Внутри можно завести до 5 профилей детей и переключаться между ними в 1 клик — <b>математика, китайский, английский и звёздная карта</b> у каждого будут свои и сохранятся в облаке в РФ.</p>
+      <div class="zvrow" style="margin:0 0 10px">
+        <button type="button" class="profpill${!isLogin?' on':''}" id="zvTabReg">Регистрация (18+)</button>
+        <button type="button" class="profpill${isLogin?' on':''}" id="zvTabLog">Вход</button>
+      </div>
+      <div id="zvAuthErr" class="zverr" hidden></div>
+      <form class="zvform" id="zvAuthForm">
+        <input type="email" id="zvEmail" placeholder="Email родителя" required autocomplete="email">
+        <input type="password" id="zvPw" placeholder="Пароль (от 8 символов)" required autocomplete="${isLogin?'current-password':'new-password'}">
+        ${isLogin?'':`
+        <label class="zvchk"><input type="checkbox" id="zvAdult"><span><b>Мне исполнилось 18 лет</b>, я родитель или законный представитель ребёнка (обязательно по 152-ФЗ).</span></label>
+        <label class="zvchk"><input type="checkbox" id="zvConsent"><span>Даю <a href="legal/consent.html" target="_blank" rel="noopener">согласие на обработку ПД</a> по <a href="legal/privacy.html" target="_blank" rel="noopener">Политике конфиденциальности</a> (обязательно).</span></label>
+        <label class="zvchk"><input type="checkbox" id="zvOffer"><span>Принимаю условия <a href="legal/offer.html" target="_blank" rel="noopener">оферты</a> (обязательно).</span></label>
+        <label class="zvchk"><input type="checkbox" id="zvMkt"><span>Согласен(на) получать полезные письма и новости (необязательно).</span></label>`}
+        <div class="zvrow">
+          <button type="submit" class="btn v" id="zvSubmit">${isLogin?'Войти в кабинет':'Создать кабинет родителя'}</button>
+          <button type="button" class="btn" id="zvClose">Отмена</button>
+        </div>
+      </form>
+    </div>`;
+    m.querySelector('#zvTabReg').onclick=()=>openCabinetModal('reg');
+    m.querySelector('#zvTabLog').onclick=()=>openCabinetModal('login');
+    m.querySelector('#zvClose').onclick=closeZvModal;
+    m.querySelector('#zvAuthForm').onsubmit=async e=>{
+      e.preventDefault();
+      const err=m.querySelector('#zvAuthErr');err.hidden=true;
+      try{
+        const email=m.querySelector('#zvEmail').value,password=m.querySelector('#zvPw').value;
+        if(isLogin)await PROFILES.login({email,password});
+        else await PROFILES.register({email,password,adult:!!m.querySelector('#zvAdult').checked,consentPd:!!m.querySelector('#zvConsent').checked,acceptOffer:!!m.querySelector('#zvOffer').checked,marketing:!!m.querySelector('#zvMkt').checked});
+        reloadLocalState();go(route);openCabinetModal('panel');
+      }catch(ex){err.textContent=ex.message||String(ex);err.hidden=false}
+    };
+    return;
+  }
+
+  const u=sess.user,kids=u.children||[],act=PROFILES.activeChild();
+  const rows=kids.map(c=>{
+    const on=act&&act.childId===c.childId;
+    const gTxt=c.grade===3?'3 класс (Школа России на вырост)':c.grade===6?'6 класс (Маткласс)':'5 класс (Виленкин + Олимпиада)';
+    return `<div class="zvchild${on?' on':''}">
+      <div><b>${esc(c.avatar||'⭐')} ${esc(c.nick)}</b><br><small class="muted">${gTxt}</small></div>
+      <div class="zvrow" style="margin:0">${on?'<span class="profpill on" style="cursor:default">активен</span>':`<button type="button" class="profpill" data-zv-pick="${esc(c.childId)}">Выбрать</button>`}<button type="button" class="profpill" data-zv-del="${esc(c.childId)}" title="Удалить профиль">✕</button></div>
+    </div>`;
+  }).join('');
+  let selAv=PROFILES.AVATARS[0];
+  m.innerHTML=`<div class="zvmodal-box">
+    <h2>👨‍👩‍👧 Кабинет родителя</h2>
+    <p class="muted" style="font-size:13px;margin:0 0 10px">Аккаунт: <b>${esc(u.email)}</b> · ${PROFILES.isCloud()?'☁️ Облако в РФ (Yandex Cloud)':'💾 Локально в браузере'}</p>
+    <h3>Профили детей (${kids.length}/${PROFILES.MAX_CHILDREN})</h3>
+    ${rows||'<p class="muted" style="font-size:13px">Добавьте профили для каждого ребёнка ниже — их прогресс по математике, китайскому и английскому больше никогда не смешается!</p>'}
+    ${kids.length<PROFILES.MAX_CHILDREN?`
+    <form class="zvform" id="zvAddForm" style="padding-top:10px;border-top:1px solid var(--line)">
+      <b style="font-size:14px">➕ Добавить профиль ребёнка (без ФИО и фото)</b>
+      <div id="zvChildErr" class="zverr" hidden></div>
+      <input type="text" id="zvNick" maxlength="24" placeholder="Никнейм (например, Старший, Младший, Лев)" required>
+      <select id="zvGrade">
+        <option value="3">🌱 3 класс — Школа России на вырост</option>
+        <option value="5" selected>🚀 5 класс — Виленкин + Олимпиада</option>
+        <option value="6">⚡ 6 класс — Математический класс</option>
+      </select>
+      <div class="zvav">${PROFILES.AVATARS.map((a,idx)=>`<button type="button" class="${idx===0?'on':''}" data-zav="${a}">${a}</button>`).join('')}</div>
+      <label class="zvchk"><input type="checkbox" id="zvImportCur"${kids.length===0?' checked':''}><span>Перенести текущий прогресс из этого браузера в этот профиль ${kids.length===0?'(рекомендуется для первого ребёнка)':'(обычно НЕ нужно для второго ребёнка)'}</span></label>
+      <button type="submit" class="btn v">Добавить профиль</button>
+    </form>`:''}
+    <div class="zvrow" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)">
+      <button type="button" class="profpill" id="zvExport">📥 Выгрузить данные (152-ФЗ)</button>
+      <button type="button" class="profpill" id="zvLogout">🚪 Выйти</button>
+      <button type="button" class="profpill" id="zvRevoke" style="color:#991b1b">🗑️ Отозвать согласие и удалить</button>
+      <button type="button" class="btn" id="zvDone">Готово</button>
+    </div>
+  </div>`;
+  m.querySelectorAll('[data-zav]').forEach(b=>b.onclick=()=>{selAv=b.dataset.zav;m.querySelectorAll('[data-zav]').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
+  m.querySelectorAll('[data-zv-pick]').forEach(b=>b.onclick=async()=>{await switchProfile(b.dataset.zvPick);closeZvModal()});
+  m.querySelectorAll('[data-zv-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Удалить профиль ребёнка и его прогресс?'))return;
+    await PROFILES.deleteChild(b.dataset.zvDel);reloadLocalState();go(route);openCabinetModal('panel');
+  });
+  const af=m.querySelector('#zvAddForm');
+  if(af)af.onsubmit=async e=>{
+    e.preventDefault();const err=m.querySelector('#zvChildErr');err.hidden=true;
+    try{
+      await PROFILES.addChild({nick:m.querySelector('#zvNick').value,grade:+m.querySelector('#zvGrade').value,avatar:selAv,importCurrent:!!m.querySelector('#zvImportCur').checked});
+      reloadLocalState();go(route);openCabinetModal('panel');
+    }catch(ex){err.textContent=ex.message||String(ex);err.hidden=false}
+  };
+  m.querySelector('#zvExport').onclick=()=>{
+    const d=PROFILES.exportMyData();if(!d)return;
+    const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),u2=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u2;a.download='zvezdochet-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(u2),1000);
+  };
+  m.querySelector('#zvLogout').onclick=async()=>{await PROFILES.logout();reloadLocalState();closeZvModal();go(route)};
+  m.querySelector('#zvRevoke').onclick=async()=>{
+    if(!confirm('Отозвать согласие на обработку ПД и полностью удалить аккаунт родителя и все профили детей?'))return;
+    await PROFILES.revokeAndDelete();reloadLocalState();closeZvModal();go(route);
+  };
+  m.querySelector('#zvDone').onclick=closeZvModal;
+}
+
+document.addEventListener('click',e=>{
+  const cab=e.target.closest('[data-open-cab], #sideCabBtn');
+  if(cab){e.preventDefault();openCabinetModal(cab.dataset.openCab||'reg');return}
+  const sw=e.target.closest('[data-switch-child]');
+  if(sw){e.preventDefault();switchProfile(sw.dataset.switchChild);return}
+});
+
 /* ====================== родителям ====================== */
 const AVAS=['🦊','🐼','🐱','🐰','🦉','🐲','🤖','👽','🐧','🦄','🐯','🐨'];
 function renderParents(M){
+  const zhInfo=PROFILES?PROFILES.checkZhBackup():{hasBackup:false,curWords:0,curXp:0,bakWords:0,bakXp:0};
+  const sess=PROFILES?PROFILES.getSession():null;
   M.innerHTML=`<div class="screen-title"><button class="back" data-go="home">←</button><h1>Родителям</h1></div><div class="parents">
+  <div class="card"><h3>👨‍👩‍👧 Личный кабинет и профили детей (152-ФЗ)</h3>
+    <p>${sess?`Вы вошли как <b>${esc(sess.user.email)}</b>. Профилей детей: <b>${(sess.user.children||[]).length}</b>. Переключайте детей в 1 клик на главной странице — у каждого своя математика, китайский, английский и карта!`:'Создайте кабинет родителя (18+), чтобы завести отдельные профили для каждого ребёнка на одном ноутбуке и сохранять их прогресс в облаке Yandex Cloud (РФ).'}</p>
+    <div class="zvrow"><button class="btn v" data-open-cab="${sess?'panel':'reg'}">${sess?'⚙️ Управлять профилями детей':'👤 Войти / Создать кабинет (152-ФЗ)'}</button></div>
+  </div>
+  <div class="card"><h3>🏮 Восстановление и перенос прогресса по китайскому</h3>
+    <p>Сейчас в активном профиле: <b>${zhInfo.curWords} слов</b> (${zhInfo.curXp} XP). Резервная копия в браузере: <b>${zhInfo.hasBackup?`${zhInfo.bakWords} слов (${zhInfo.bakXp} XP)`:'не найдена'}</b>.</p>
+    ${zhInfo.hasBackup?`<div class="zvrow"><button class="btn v" id="zhRestoreBak">♻️ Восстановить китайский из резервной копии</button></div>`:''}
+    <p class="muted" style="font-size:13px;margin-top:10px">Если прогресс остался в другом браузере или на старом адресе, можно перенести его через JSON-код:</p>
+    <div class="zvform">
+      <textarea id="zhJsonIn" rows="3" placeholder="Вставьте сюда сохранённый JSON прогресса по китайскому..."></textarea>
+      <div class="zvrow" style="margin-top:4px">
+        <button type="button" class="btn v" id="zhImportBtn">📥 Импортировать китайский</button>
+        <button type="button" class="btn" id="zhExportBtn">📤 Скопировать текущий прогресс</button>
+      </div>
+    </div>
+  </div>
   <div class="card"><h3>🦸 Герой ученика</h3><p>Ребёнок выбирает героя вместо фото и имени.</p><div class="avas" style="grid-template-columns:repeat(6,1fr)">${AVAS.map(a=>`<button data-ava="${a}" class="${hub.avatar===a?'on':''}">${a}</button>`).join('')}</div></div>
   <div class="card"><h3>📚 Как устроен ${BRAND}</h3><ul>
-    <li><b>Математика</b> — олимпиадный тренажёр и «Школа на шаг вперёд»: задачи, контрольные, будильник на занятие.</li>
+    <li><b>Математика</b> — 3 класс («Школа России на вырост»), 5 класс (Виленкин + Олимпиада), 6 маткласс, бесконечные генераторы и сократовский репетитор.</li>
     <li><b>Китайский</b> — слова, тоны, иероглифы, интервальные повторения.</li>
-    <li><b>Английский</b> — программа начальной школы по методике репетитора: 36 лексических тем (от приветствий до стран и профессий) и 26 грамматических (to be, can, have got, Present Simple и Continuous, сравнения, Past Simple). Темы разделены на три ступени (примерно 2, 3 и 4 класс). Ступень ребёнок выбирает по знаниям, а при первом входе может пройти проверку уровня из 12 вопросов. В каждой теме 3 урока, слова и фразы озвучивает браузер.</li>
+    <li><b>Английский</b> — программа начальной школы (2–4 класс): 36 лексических и 26 грамматических тем с озвучкой.</li>
     <li><b>Карта ученика</b> — три звёздных пути. Звёзды загораются за решённые задачи, выученные слова и пройденные темы.</li></ul></div>
-  <div class="card"><h3>🔒 Приватность</h3><p>${BRAND} не собирает персональные данные: нет регистрации, имён и фото. Весь прогресс хранится только в этом браузере на этом устройстве. Если очистить данные браузера, прогресс пропадёт.</p></div>
+  <div class="card"><h3>🔒 Приватность и 152-ФЗ</h3><p>Данные хранятся на серверах в России (Yandex Cloud, <code>ru-central1</code>). Профили детей содержат только никнейм, класс и эмодзи-аватар. Документы: <a href="legal/privacy.html" target="_blank">Политика ПД</a> · <a href="legal/consent.html" target="_blank">Согласие на ПД</a> · <a href="legal/offer.html" target="_blank">Оферта</a>.</p></div>
   <div class="card"><h3>🧹 Сбросить</h3><p>Сбросить прогресс по английскому и мини-игре (математика и китайский не затрагиваются).</p><button class="btn v" id="reset" style="margin-top:12px">Сбросить</button><span id="rs" class="muted" style="margin-left:10px"></span></div>
   </div>`;
   M.querySelectorAll('[data-ava]').forEach(b=>b.onclick=()=>{hub.avatar=b.dataset.ava;saveHub();renderParents(M);toast('Герой выбран '+hub.avatar)});
+  const rb=M.querySelector('#zhRestoreBak');
+  if(rb)rb.onclick=async()=>{try{await PROFILES.restoreZhFromBackup();toast('Китайский восстановлен из резервной копии!');renderParents(M)}catch(ex){toast(ex.message)}};
+  const ib=M.querySelector('#zhImportBtn');
+  if(ib)ib.onclick=async()=>{try{await PROFILES.importZhJson(M.querySelector('#zhJsonIn').value);toast('Прогресс по китайскому перенесён и сохранён!');renderParents(M)}catch(ex){toast(ex.message)}};
+  const eb=M.querySelector('#zhExportBtn');
+  if(eb)eb.onclick=async()=>{const j=PROFILES.exportZhJson();if(!j){toast('Прогресс по китайскому пока пуст');return}try{await navigator.clipboard.writeText(j);toast('JSON скопирован в буфер обмена!')}catch(e){M.querySelector('#zhJsonIn').value=j;toast('JSON показан в поле — скопируйте его')}};
   const r=M.querySelector('#reset');r.onclick=()=>{if(r.dataset.c){en={units:{},xp:0,days:{}};saveEn();hub.game={best:null,plays:{}};hub.xp=0;saveHub();M.querySelector('#rs').textContent='Готово';delete r.dataset.c;r.textContent='Сбросить'}else{r.dataset.c=1;r.textContent='Точно сбросить?'}};
 }
 

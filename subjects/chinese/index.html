@@ -2000,5 +2000,13 @@ window.addEventListener('beforeunload',()=>{ try{ localStorage.setItem(KEY,JSON.
   addEventListener('pagehide',flush);
 })();
 </script>
+<script>
+(function(){
+  if(window.parent===window)return;
+  let last=0;
+  const ping=()=>{const t=Date.now();if(t-last<2000)return;last=t;try{window.parent.postMessage({type:'zv-activity'},'*')}catch(e){}};
+  ['pointerdown','keydown','touchstart','input','wheel'].forEach(ev=>window.addEventListener(ev,ping,{passive:true,capture:true}));
+})();
+</script>
 </body>
 </html>

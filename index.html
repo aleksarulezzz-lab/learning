@@ -730,7 +730,7 @@ html[data-theme="dark"] .zv-hero-edit{background:rgba(255,255,255,.12);border-co
     <div class="logo" title="Звездочёт"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.6 6.3L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.7z"/></svg></div>
     <nav class="nav" id="nav"></nav>
     <div class="spacer"></div>
-    <nav class="nav"><button id="sideCabBtn" title="Кабинет родителя и профили детей"><span class="ic">👤</span>Кабинет</button><button id="sideTourBtn" data-start-tour title="Интерактивная экскурсия по сервису"><span class="ic">❓</span>Гид</button><button data-theme-toggle title="Светлая или тёмная тема"><span class="ic tt-ic">🌙</span><span class="tt-l">Тёмная</span></button><button data-go="parents"><span class="ic">👨‍👩‍👧</span>Родителям</button></nav>
+    <nav class="nav"><button id="sideCabBtn" title="Кабинет родителя и профили детей"><span class="ic">👤</span>Кабинет</button><button id="sideTimerBtn" data-open-timer title="Общий таймер занятий и контроль фокуса"><span class="ic">⏱</span>Таймер</button><button id="sideTourBtn" data-start-tour title="Интерактивная экскурсия по сервису"><span class="ic">❓</span>Гид</button><button data-theme-toggle title="Светлая или тёмная тема"><span class="ic tt-ic">🌙</span><span class="tt-l">Тёмная</span></button><button data-go="parents"><span class="ic">👨‍👩‍👧</span>Родителям</button></nav>
   </aside>
   <main id="main"></main>
 </div>
@@ -739,10 +739,11 @@ html[data-theme="dark"] .zv-hero-edit{background:rgba(255,255,255,.12);border-co
 <div class="zvmodal" id="zvModal" hidden></div>
 
 <script src="english-data.js"></script>
-<script src="english-extra.js?v=20261230"></script>
-<script src="zv-heroes.js?v=20261230"></script>
-<script src="zv-profiles.js?v=20261230"></script>
-<script src="zv-tour.js?v=20261230"></script>
+<script src="english-extra.js?v=20261230b"></script>
+<script src="zv-heroes.js?v=20261230b"></script>
+<script src="zv-profiles.js?v=20261230b"></script>
+<script src="zv-tour.js?v=20261230b"></script>
+<script src="zv-timer.js?v=20261230b"></script>
 <script>
 'use strict';
 /* ====================== настройки ====================== */
@@ -765,7 +766,7 @@ function reloadLocalState(){
 }
 let _syncT=null;
 function syncSoon(){if(!PROFILES)return;clearTimeout(_syncT);_syncT=setTimeout(()=>PROFILES.saveCurrentChild(true),600)}
-const saveHub=()=>{S.set(HUB_KEY,hub);syncSoon()}, saveEn=()=>{S.set(EN_KEY,en);syncSoon()};
+const saveHub=()=>{const cur=S.get(HUB_KEY,null);if(cur&&cur.study)hub.study=cur.study;S.set(HUB_KEY,hub);syncSoon()}, saveEn=()=>{S.set(EN_KEY,en);syncSoon()};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rnd=n=>Math.floor(Math.random()*n);
@@ -1047,7 +1048,9 @@ new MutationObserver(syncThemeBtns).observe(document.getElementById('main'),{chi
 syncThemeBtns();
 if(document.documentElement.dataset.theme==='dark'){const m=document.querySelector('meta[name=theme-color]');if(m)m.content='#120d3a'}
 function go(r,arg){route=r;renderNav();const M=document.getElementById('main');window.scrollTo(0,0);
+  if(window.ZV_TIMER&&!document.querySelector('.frame'))window.ZV_TIMER.setSubject(r==='english'?'en':'hub');
   ({home:renderHome,map:renderMap,subjects:renderSubjects,collection:renderCollection,game:renderGame,parents:renderParents,english:renderEnglish}[r]||renderHome)(M,arg);
+  if(window.ZV_TIMER)window.ZV_TIMER.updateBadges();
   try{history.replaceState(null,'','#'+r)}catch(e){}
 }
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
@@ -1057,9 +1060,11 @@ function openSubject(k){
   if(k==='en'){go('english');return}
   const url=k==='math'?MATH_URL:ZH_URL,title=k==='math'?'🧮 Математика':'🏮 Китайский';
   const f=document.createElement('div');f.className='frame';
-  f.innerHTML=`<div class="framebar"><button id="fback">← ${BRAND}</button><b>${title}</b><button id="fmap">🗺️ Моя карта</button></div><iframe src="${url}" title="${title}" allow="microphone; autoplay"></iframe>`;
+  f.innerHTML=`<div class="framebar"><button id="fback">← ${BRAND}</button><b>${title}</b><div style="display:flex;gap:8px;align-items:center"><button type="button" class="zvt-pill" data-zv-timer-pill>⏱ Таймер</button><button id="fmap">🗺️ Моя карта</button></div></div><iframe src="${url}" title="${title}" allow="microphone; autoplay"></iframe>`;
   document.body.appendChild(f);document.body.style.overflow='hidden';
+  if(window.ZV_TIMER)window.ZV_TIMER.setSubject(k==='math'?'math':'zh');
   const close=async to=>{
+    if(window.ZV_TIMER)window.ZV_TIMER.setSubject('hub');
     if(PROFILES)await PROFILES.saveCurrentChild(true);
     reloadLocalState();
     f.remove();document.body.style.overflow='';go(to);celebrateIfGrew();
@@ -1193,6 +1198,7 @@ function renderHome(M){
     <div class="grow"></div>
     <div class="pill" title="Звёздные очки"><span class="n">⭐</span>${x.xp}</div>
     <div class="pill" title="Дней подряд"><span class="n">🔥</span>${x.streak}</div>
+    <button type="button" class="zvt-pill" id="topTimerBtn" data-zv-timer-pill title="Общий таймер занятий">⏱ Таймер</button>
     <button class="pill" id="topTourBtn" data-start-tour title="Интерактивная экскурсия по сервису" aria-label="Экскурсия по сервису" style="cursor:pointer"><span class="n">❓</span>Гид</button>
     <button class="pill themebtn" data-theme-toggle title="Светлая или тёмная тема" aria-label="Сменить тему"><span class="n tt-ic">🌙</span></button>
   </div>
@@ -1582,6 +1588,7 @@ function renderParents(M){
   const zhInfo=PROFILES?PROFILES.checkZhBackup():{hasBackup:false,curWords:0,curXp:0,bakWords:0,bakXp:0};
   const sess=PROFILES?PROFILES.getSession():null;
   M.innerHTML=`<div class="screen-title"><button class="back" data-go="home">←</button><h1>Родителям</h1></div><div class="parents">
+  ${window.ZV_TIMER?window.ZV_TIMER.parentReportHtml():''}
   <div class="card"><h3>👨‍👩‍👧 Личный кабинет и профили детей (152-ФЗ)</h3>
     <p>${sess?`Вы вошли как <b>${esc(sess.user.email)}</b>. Профилей детей: <b>${(sess.user.children||[]).length}</b>. Переключайте детей в 1 клик на главной странице — у каждого своя математика, китайский, английский и карта!`:'Создайте кабинет родителя (18+), чтобы завести отдельные профили для каждого ребёнка на одном ноутбуке и сохранять их прогресс в облаке Yandex Cloud (РФ).'}</p>
     <div class="zvrow"><button class="btn v" data-open-cab="${sess?'panel':'reg'}">${sess?'⚙️ Управлять профилями детей':'👤 Войти / Создать кабинет (152-ФЗ)'}</button></div>

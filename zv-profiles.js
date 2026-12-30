@@ -131,8 +131,14 @@ function writeChildToActive(child){
 
   // 3. Английский
   const en=lsGet(slotKey(cid,'en'),null);
-  const enDefGrade=child.grade===3?3:child.grade>=5?5:2;
-  lsSet('zv-english-v1',en||{units:{},xp:0,days:{},grade:enDefGrade,placed:true});
+  const enDefGrade=child.grade===6?6:child.grade===5?5:child.grade===3?3:2;
+  if(en){
+    if(!en.grade||en.grade<enDefGrade)en.grade=enDefGrade;
+    en.placed=true;
+    lsSet('zv-english-v1',en);
+  }else{
+    lsSet('zv-english-v1',{units:{},xp:0,days:{},grade:enDefGrade,placed:true});
+  }
 
   // 4. Хаб / Звёздная карта
   const hb=lsGet(slotKey(cid,'hub'),null);
@@ -313,6 +319,17 @@ async function updateChild(childId,{nick,grade,avatar}){
     const heroId=resolveHeroId(ch.avatar);
     const heroObj=(global.ZV_HEROES&&global.ZV_HEROES.get)?global.ZV_HEROES.get(heroId):{id:heroId,name:ch.nick,emoji:'⭐'};
     lsSet('ol5account',{id:ch.childId,name:ch.nick,avatar:heroObj.emoji||'⭐',heroId,grade:ch.grade});
+    const mKey='ol5progress_'+ch.childId;
+    const mp=lsGet(mKey,{})||{};
+    mp.v30=mp.v30&&typeof mp.v30==='object'?mp.v30:{};
+    mp.v30.grade=ch.grade;
+    if(ch.grade===3)mp.v30.track='grade3';
+    else if(ch.grade===6)mp.v30.track='grade6';
+    else if(ch.grade===5&&(mp.v30.track==='grade3'||mp.v30.track==='grade6'||!mp.v30.track))mp.v30.track='school';
+    lsSet(mKey,mp);
+    const en=lsGet('zv-english-v1',null);
+    const enDefGrade=ch.grade===6?6:ch.grade===5?5:ch.grade===3?3:2;
+    if(en){en.grade=enDefGrade;lsSet('zv-english-v1',en);lsSet(slotKey(ch.childId,'en'),en)}
     const zh=lsGet('hanzi-hero-v1',null);
     if(zh){zh.child=ch.nick;zh.heroId=heroId;lsSet('hanzi-hero-v1',zh);lsSet(slotKey(ch.childId,'zh'),zh)}
     const hb=lsGet('zv-hub-v1',null)||{game:{best:null,plays:{}},seen:[]};

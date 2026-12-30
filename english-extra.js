@@ -3,18 +3,21 @@
    ------------------------------------------------------------
    1. Ступень 4 (≈ 5 класс · ФГОС / Spotlight 5 + A2 Flyers):
       10 тем лексики + 10 тем грамматики с наводящими подсказками.
-   2. Системная фонетика (Science of Reading — Phonics):
-      4 темы для 3 класса + 2 темы для 5 класса (чтение и различение звуков).
-   3. Интерактивные истории и диалоги (Comprehensible Input i+1):
-      4 истории для 3 класса (A1 Movers) + 5 историй для 5 класса (A2 Flyers).
+   2. Ступень 5 (≈ 6 класс · ФГОС / Spotlight 6 + A2+ / B1 Preliminary prep):
+      8 тем лексики + 8 тем грамматики + 2 темы фонетики + 4 истории.
+   3. Системная фонетика (Science of Reading — Phonics):
+      4 темы для 3 класса + 2 темы для 5 класса + 2 темы для 6 класса.
+   4. Интерактивные истории и диалоги (Comprehensible Input i+1):
+      4 истории для 3 класса (A1) + 5 историй для 5 класса (A2) + 4 истории для 6 класса (A2+/B1).
    ============================================================ */
 
-// Добавляем 4-ю ступень (5 класс / A2 Flyers) и уточняем подписи уровней CEFR
+// Добавляем 4-ю (5 класс) и 5-ю (6 класс) ступени и уточняем подписи уровней CEFR
 if (typeof EN_GRADES !== 'undefined') {
   EN_GRADES[0][2] = '≈ 2 кл · Pre-A1';
   EN_GRADES[1][2] = '≈ 3 кл · A1 Movers';
   EN_GRADES[2][2] = '≈ 4 кл · A1+';
   EN_GRADES.push([5, 'Ступень 4', '≈ 5 кл · A2 Flyers']);
+  EN_GRADES.push([6, 'Ступень 5', '≈ 6 кл · A2+ / B1']);
 }
 
 /* ==================== 5 КЛАСС: ЛЕКСИКА (10 тем) ==================== */
@@ -499,3 +502,305 @@ const EN_STORIES = [
     {ask:'What is Eva keen on trying next summer?',ru:'Что Ева хочет попробовать следующим летом?',a:'hiking',o:['hiking','cooking','skating']}
    ]}
 ];
+
+/* ==================== 6 КЛАСС: ЛЕКСИКА (8 тем · Spotlight 6 + A2+/B1) ==================== */
+if (typeof EN_LEX !== 'undefined') EN_LEX.push(
+  {id:'family6',g:6,e:'🪪',ru:'Личность, характер и документы',
+   tpl:[['My new classmate is very ___.','Мой новый одноклассник очень …'],['Write down your ___ on the form.','Запиши свой … в анкете.']],
+   w:[
+    ['nationality','🌍','национальность'],['postcode','📮','почтовый индекс'],['address','🏠','адрес'],
+    ['relative','👨‍👩‍👧','родственник'],['appearance','🪞','внешность'],['confident','💪','уверенный в себе'],
+    ['patient','🧘','терпеливый'],['generous','🎁','щедрый'],['cheerful','😄','жизнерадостный'],['reliable','🤝','надёжный']
+   ]},
+  {id:'city6',g:6,e:'🚇',ru:'Город, транспорт и безопасность',
+   tpl:[['Always wear a ___ in the car.','Всегда пристёгивай … в машине.'],['Cross the road at the ___.','Переходи дорогу по …']],
+   w:[
+    ['pedestrian','🚶','пешеход'],['zebra crossing','🦓','пешеходный переход'],['seatbelt','🪢','ремень безопасности'],
+    ['helmet','🪖','шлем'],['parking','🅿️','парковка'],['speed limit','🚦','ограничение скорости'],
+    ['roundabout','🔄','круговое движение'],['platform','🚉','платформа (на вокзале)'],['underground','🚇','метро'],['passenger','🧳','пассажир']
+   ]},
+  {id:'daily6',g:6,e:'🎬',ru:'Кино, медиа и увлечения',
+   tpl:[['Last night we watched an exciting ___.','Вчера вечером мы смотрели захватывающий …'],['The ___ clapped loudly at the end.','… громко аплодировала в конце.']],
+   w:[
+    ['documentary','🎥','документальный фильм'],['comedy','😂','комедия'],['thriller','🕵️','триллер'],
+    ['episode','📺','серия, эпизод'],['subtitles','💬','субтитры'],['photography','📷','фотография'],
+    ['journal','📓','дневник, журнал'],['review','⭐','отзыв, рецензия'],['audience','👏','зрители, публика'],['director','🎬','режиссёр']
+   ]},
+  {id:'festivals6',g:6,e:'🎆',ru:'Праздники и традиции мира',
+   tpl:[['At midnight we watched the ___.','В полночь мы смотрели …'],['People ___ their homes with lights.','Люди … свои дома огнями.']],
+   w:[
+    ['celebration','🎉','празднование'],['fireworks','🎆','фейерверк'],['parade','🎺','парад'],
+    ['costume','🎭','костюм'],['lantern','🏮','фонарик'],['tradition','📜','традиция'],
+    ['invitation','✉️','приглашение'],['decorate','🎄','украшать'],['exchange','🔄','обмениваться'],['custom','🌍','обычай']
+   ]},
+  {id:'games6',g:6,e:'🏅',ru:'Спорт, турниры и командный дух',
+   tpl:[['Our school team won the ___.','Наша школьная команда выиграла …'],['Good ___ helps you win the game.','Хорошая … помогает победить в игре.']],
+   w:[
+    ['tournament','🏆','турнир'],['opponent','⚔️','соперник'],['referee','🟨','судья (в спорте)'],
+    ['champion','🥇','чемпион'],['score','🔢','счёт в игре'],['tactics','🧠','тактика'],
+    ['practice','🏃','тренировка'],['equipment','🎽','снаряжение'],['stadium','🏟️','стадион'],['medal','🏅','медаль']
+   ]},
+  {id:'history6',g:6,e:'🏛️',ru:'История, открытия и изобретения',
+   tpl:[['Scientists ___ a new planet last year.','Учёные … новую планету в прошлом году.'],['We visited the ___ ruins in Greece.','Мы посетили … руины в Греции.']],
+   w:[
+    ['invention','💡','изобретение'],['explorer','🧭','исследователь, путешественник'],['century','⏳','век, столетие'],
+    ['ancient','🏺','древний'],['ruins','🏛️','руины'],['treasure','💎','сокровище'],
+    ['empire','👑','империя'],['discover','🔭','открывать (новое)'],['create','🛠️','создавать'],['museum','🖼️','музей']
+   ]},
+  {id:'health6',g:6,e:'🩺',ru:'Здоровье, режим и самочувствие',
+   tpl:[['Stay in bed if you have a ___.','Оставайся в постели, если у тебя …'],['A ___ diet gives you lots of power.','… питание даёт тебе много сил.']],
+   w:[
+    ['temperature','🌡️','температура'],['headache','🤕','головная боль'],['sore throat','🧣','боль в горле'],
+    ['medicine','💊','лекарство'],['vitamin','🍊','витамин'],['exercise','🏋️','физические упражнения'],
+    ['stretch','🤸','растягиваться'],['recover','💚','выздоравливать'],['energy','⚡','энергия'],['balanced','🥗','сбалансированный']
+   ]},
+  {id:'planet6',g:6,e:'🌍',ru:'Экология и защита планеты',
+   tpl:[['We must ___ paper and plastic.','Мы должны … бумагу и пластик.'],['Air ___ is a serious problem.','… воздуха — серьёзная проблема.']],
+   w:[
+    ['environment','🌿','окружающая среда'],['pollution','🏭','загрязнение'],['recycle','♻️','перерабатывать'],
+    ['renewable','🌬️','возобновляемый'],['rainforest','🌴','тропический лес'],['climate','🌦️','климат'],
+    ['species','🐾','биологический вид'],['protect','🛡️','защищать'],['solar','☀️','солнечный'],['volunteer','🤝','волонтёр']
+   ]}
+);
+
+/* ==================== 6 КЛАСС: ГРАММАТИКА (8 тем · Spotlight 6 + A2+/B1) ==================== */
+if (typeof EN_GRAM !== 'undefined') EN_GRAM.push(
+  {id:'g6-pp-ps',g:6,e:'⚖️',ru:'Present Perfect vs Past Simple',
+   hint:'Есть ли точное время в прошлом (yesterday, last year, in 2023, ago)? Если да — Past Simple, если важен опыт/результат — Present Perfect!',
+   rule:['<b>Past Simple</b> используем с точным временем в прошлом: <i>yesterday, last week, two days ago, in 2022</i> (I <b>visited</b> Rome in 2022).','<b>Present Perfect</b> (have/has + V3) — когда время НЕ названо, важен опыт или результат сейчас: <i>ever, never, already, yet, just</i> (I <b>have been</b> to Rome).'],
+   ex:[['I have already finished my essay.','Я уже закончила сочинение (результат сейчас).'],['I finished my essay yesterday evening.','Я закончила сочинение вчера вечером (точное время).']],
+   q:[
+    ['She ___ to Paris last summer.','went','has gone','has been','Она ездила в Париж прошлым летом.'],
+    ['___ you ever tried Japanese food?','Have','Did','Were','Ты когда-нибудь пробовала японскую еду?'],
+    ['We ___ that documentary two days ago.','watched','have watched','watch','Мы смотрели тот документальный фильм два дня назад.'],
+    ['I ___ my homework yet.','haven\'t done','didn\'t do','don\'t do','Я ещё не сделала домашнюю работу.'],
+    ['When ___ he win his first medal?','did','has','was','Когда он выиграл свою первую медаль?'],
+    ['Look! Someone ___ the window!','has broken','broke','breaks','Смотри! Кто-то разбил окно (и вот осколки)!']
+   ],
+   ord:[
+    ['She went to Rome last year','Она ездила в Рим в прошлом году'],
+    ['Have you ever seen a volcano','Ты когда-нибудь видела вулкан?'],
+    ['I have just finished the project','Я только что закончила проект']
+   ]},
+
+  {id:'g6-pc-ps',g:6,e:'🎬',ru:'Past Continuous + Past Simple (when / while)',
+   hint:'Длинное фоновое действие — was/were + -ing (обычно после while). Короткое действие, которое его прервало — Past Simple (обычно после when).',
+   rule:['<b>while</b> + длинное действие (Past Continuous): <i>While I <b>was reading</b>...</i>','<b>when</b> + короткое прерывающее действие (Past Simple): <i>...<b>when</b> the phone <b>rang</b>.</i>'],
+   ex:[['I was walking home when it started to rain.','Я шла домой, когда начался дождь.'],['While we were watching the film, the lights went out.','Пока мы смотрели фильм, погас свет.']],
+   q:[
+    ['I was doing my homework when my friend ___.','called','was calling','calls','Я делала уроки, когда позвонил мой друг.'],
+    ['___ we were walking in the park, we saw a squirrel.','While','What','During','Пока мы гуляли в парке, мы увидели белку.'],
+    ['They ___ football when the rain started.','were playing','played','are playing','Они играли в футбол, когда начался дождь.'],
+    ['She dropped her phone while she ___ for the bus.','was running','ran','runs','Она уронила телефон, пока бежала на автобус.'],
+    ['What were you doing ___ the teacher came in?','when','while','for','Что ты делала, когда вошёл учитель?'],
+    ['He ___ dinner when the doorbell rang.','was cooking','cooked','cooks','Он готовил ужин, когда позвонили в дверь.']
+   ],
+   ord:[
+    ['I was reading when he called','Я читала, когда он позвонил'],
+    ['While they were walking it rained','Пока они гуляли, пошёл дождь'],
+    ['She was sleeping when we arrived','Она спала, когда мы приехали']
+   ]},
+
+  {id:'g6-passive',g:6,e:'🏗️',ru:'Пассивный залог (Passive Voice: is / was + V3)',
+   hint:'Предмет сам делает действие или действие делают НАД ним? Для пассива берём am/is/are (настоящее) или was/were (прошлое) + 3-ю форму глагола!',
+   rule:['Пассивный залог: <b>be (is/are/was/were) + V3</b>, когда важно ЧТО сделано, а не КТО сделал.','Настоящее: <i>English <b>is spoken</b> worldwide.</i> Прошлое: <i>The telephone <b>was invented</b> in 1876.</i> Кем? — предлог <b>by</b>.'],
+   ex:[['This museum is visited by thousands of tourists.','Этот музей посещают тысячи туристов.'],['The pyramids were built in ancient Egypt.','Пирамиды были построены в Древнем Египте.']],
+   q:[
+    ['Paper ___ recycled in our school.','is','are','was doing','Бумага перерабатывается в нашей школе.'],
+    ['The Eiffel Tower ___ built in 1889.','was','is','were','Эйфелева башня была построена в 1889 году.'],
+    ['These comic books ___ written by a famous artist.','were','was','is','Эти комиксы были написаны известным художником.'],
+    ['Millions of emails ___ sent every minute.','are','is','was','Миллионы писем отправляются каждую минуту.'],
+    ['This song was ___ in London.','recorded','record','recording','Эта песня была записана в Лондоне.'],
+    ['The picture was painted ___ Leonardo da Vinci.','by','with','from','Картина была написана Леонардо да Винчи.']
+   ],
+   ord:[
+    ['English is spoken all over world','На английском говорят по всему миру'],
+    ['The castle was built centuries ago','Замок был построен столетия назад'],
+    ['These lanterns are made of paper','Эти фонарики сделаны из бумаги']
+   ]},
+
+  {id:'g6-cond1',g:6,e:'🔀',ru:'Первое условное: If + Present, will',
+   hint:'Внимательно! После слова if в английском НЕ ставят will — там всегда Present Simple, а will живёт во второй части!',
+   rule:['Реальное условие на будущее: <b>If + Present Simple, will / won\'t + глагол</b>.','Запомни ловушку: <i>If it <b>rains</b></i> (НЕ will rain!), <i>we <b>will stay</b> at home.</i>'],
+   ex:[['If we recycle more, our planet will be cleaner.','Если мы будем больше перерабатывать, планета станет чище.'],['You won\'t be late if you leave now.','Ты не опоздаешь, если выйдешь сейчас.']],
+   q:[
+    ['If it ___ tomorrow, we will stay indoors.','rains','will rain','rained','Если завтра пойдёт дождь, мы останемся дома.'],
+    ['If you study hard, you ___ pass the test easily.','will','do','are','Если ты будешь усердно учиться, ты легко сдашь тест.'],
+    ['We will miss the train if we ___ hurry!','don\'t','won\'t','didn\'t','Мы опоздаем на поезд, если не поторопимся!'],
+    ['If she ___ enough time, she will join our club.','has','will have','had','Если у неё будет достаточно времени, она вступит в наш клуб.'],
+    ['What ___ you do if you win the tournament?','will','do','did','Что ты будешь делать, если выиграешь турнир?'],
+    ['If we protect forests, rare animals ___ survive.','will','are','were','Если мы будем защищать леса, редкие животные выживут.']
+   ],
+   ord:[
+    ['If it rains we will stay','Если пойдёт дождь, мы останемся'],
+    ['You will win if you practice','Ты победишь, если будешь тренироваться'],
+    ['If she calls I will answer','Если она позвонит, я отвечу']
+   ]},
+
+  {id:'g6-modals',g:6,e:'🧭',ru:'Модальные: have to, don\'t have to, might',
+   hint:'Нужно обязательно (have to), не обязательно (don\'t have to) или «возможно, случится» (might)?',
+   rule:['<b>have to / has to</b> — обязанность по обстоятельствам («приходится / нужно»).','<b>don\'t have to</b> — НЕ запрет, а «не обязательно!» (в отличие от mustn\'t). <b>might</b> — возможность («может быть»).'],
+   ex:[['You don\'t have to bring food — lunch is free.','Тебе не обязательно приносить еду — обед бесплатный.'],['Take a jacket, it might get chilly.','Возьми куртку, может похолодать.']],
+   q:[
+    ['Tomorrow is Sunday, so I ___ get up early!','don\'t have to','mustn\'t','has to','Завтра воскресенье, поэтому мне не нужно вставать рано!'],
+    ['She ___ wear a helmet when she rides her bike.','has to','have to','might','Ей нужно надевать шлем, когда она катается на велосипеде.'],
+    ['Look at the grey sky — it ___ snow tonight.','might','has to','mustn\'t','Посмотри на серое небо — вечером может пойти снег.'],
+    ['Do we ___ buy tickets online?','have to','must','has to','Нам нужно покупать билеты онлайн?'],
+    ['You ___ touch the museum exhibits! It\'s forbidden.','mustn\'t','don\'t have to','might','Нельзя трогать музейные экспонаты! Это запрещено.'],
+    ['He isn\'t at school today. He ___ have a cold.','might','has to','doesn\'t have to','Его сегодня нет в школе. Возможно, он простудился.']
+   ],
+   ord:[
+    ['I don\'t have to go today','Мне не нужно идти сегодня'],
+    ['She has to finish her essay','Ей нужно закончить сочинение'],
+    ['It might rain later this evening','Позже вечером может пойти дождь']
+   ]},
+
+  {id:'g6-rel',g:6,e:'🔗',ru:'Относительные местоимения: who, which, where, whose',
+   hint:'О ком или о чём речь? Человек → who, предмет/животное → which, место → where, чей → whose.',
+   rule:['<b>who</b> — для людей (<i>a friend <b>who</b> loves chess</i>). <b>which</b> — для предметов и животных (<i>a book <b>which</b> I read</i>).','<b>where</b> — для мест (<i>the park <b>where</b> we met</i>). <b>whose</b> — принадлежность («чей»: <i>the girl <b>whose</b> cat won</i>).'],
+   ex:[['That is the museum where we saw ancient coins.','Вот музей, где мы видели древние монеты.'],['I met a scientist who studies stars.','Я познакомилась с учёным, который изучает звёзды.']],
+   q:[
+    ['A referee is a person ___ checks the rules of a game.','who','which','where','Судья — это человек, который следит за правилами игры.'],
+    ['This is the cinema ___ we watched the new comedy.','where','who','which','Это кинотеатр, где мы смотрели новую комедию.'],
+    ['I bought a camera ___ takes amazing photos.','which','who','where','Я купила камеру, которая делает потрясающие фото.'],
+    ['Do you know the boy ___ sister plays the violin?','whose','who','which','Ты знаешь мальчика, чья сестра играет на скрипке?'],
+    ['London is a city ___ millions of tourists visit.','which','who','whose','Лондон — это город, который посещают миллионы туристов.'],
+    ['She is the coach ___ trained our champion team.','who','which','where','Она — тренер, которая подготовила нашу команду-чемпиона.']
+   ],
+   ord:[
+    ['This is the park where we play','Это парк, где мы играем'],
+    ['I have a friend who speaks Chinese','У меня есть друг, говорящий по-китайски'],
+    ['That is the book which I love','Вот книга, которую я люблю']
+   ]},
+
+  {id:'g6-gerund',g:6,e:'🎯',ru:'Глагол + -ing или to? (enjoy / want)',
+   hint:'После глаголов чувств и хобби (enjoy, love, hate, mind, finish) идёт -ing. После планов и желаний (want, decide, hope, promise) — to + глагол!',
+   rule:['<b>+ глагол-ing</b>: enjoy, love, hate, finish, don\'t mind, be good at (<i>I enjoy <b>drawing</b></i>).','<b>+ to + глагол</b>: want, decide, hope, plan, promise, would like (<i>She decided <b>to learn</b> Chinese</i>).'],
+   ex:[['I really enjoy taking photos of nature.','Мне очень нравится фотографировать природу.'],['We decided to join the eco-club.','Мы решили вступить в эко-клуб.']],
+   q:[
+    ['She enjoys ___ board games with her family.','playing','to play','play','Ей нравится играть в настольные игры с семьёй.'],
+    ['We decided ___ a documentary about space.','to watch','watching','watch','Мы решили посмотреть документальный фильм о космосе.'],
+    ['I don\'t mind ___ you with your English project.','helping','to help','help','Я не против помочь тебе с проектом по английскому.'],
+    ['He hopes ___ a famous architect one day.','to become','becoming','become','Он надеется однажды стать известным архитектором.'],
+    ['Have you finished ___ that mystery book?','reading','to read','read','Ты уже дочитала ту детективную книгу?'],
+    ['Would you like ___ to the festival with us?','to come','coming','come','Хочешь пойти на фестиваль с нами?']
+   ],
+   ord:[
+    ['I enjoy listening to good music','Мне нравится слушать хорошую музыку'],
+    ['She wants to visit Japan soon','Она хочет скоро посетить Японию'],
+    ['We finished doing our science project','Мы закончили делать наш научный проект']
+   ]},
+
+  {id:'g6-indef',g:6,e:'🔍',ru:'Somebody, anything, nowhere, everyone',
+   hint:'Утверждение → some-, вопрос или отрицание → any-, отрицание с положительным глаголом → no-, «все/всё/везде» → every-.',
+   rule:['<b>some-</b> (утверждения): somebody, something, somewhere. <b>any-</b> (вопросы и not): anybody, anything, anywhere.','<b>no-</b> (уже содержит «не»! Второй раз not НЕ ставим): <i><b>Nobody</b> knew the answer.</i> <b>every-</b>: everyone, everything, everywhere.'],
+   ex:[['Did you see anything interesting at the exhibition?','Ты видела что-нибудь интересное на выставке?'],['There is nowhere better than home.','Нет места лучше дома.']],
+   q:[
+    ['Is there ___ interesting on TV tonight?','anything','something','nothing','Сегодня вечером есть что-нибудь интересное по ТВ?'],
+    ['___ in our class loves the new gym!','Everyone','Anyone','Nowhere','Все в нашем классе обожают новый спортзал!'],
+    ['I looked ___, but I couldn\'t find my keys.','everywhere','nowhere','anything','Я искала везде, но не смогла найти ключи.'],
+    ['There is ___ at the door — go and check!','somebody','anybody','nobody','Кто-то у двери — иди проверь!'],
+    ['She said ___ and smiled mysteriously.','nothing','anything','not nothing','Она ничего не сказала и загадочно улыбнулась.'],
+    ['We didn\'t go ___ last weekend because of the storm.','anywhere','nowhere','somewhere','Мы никуда не ходили в прошлые выходные из-за шторма.']
+   ],
+   ord:[
+    ['Everyone enjoyed the school parade','Всем понравился школьный парад'],
+    ['Did you buy anything at market','Ты купила что-нибудь на рынке?'],
+    ['Somebody left a blue umbrella here','Кто-то оставил здесь синий зонт']
+   ]}
+);
+
+/* ==================== 6 КЛАСС: ФОНЕТИКА И ПРОИЗНОШЕНИЕ ==================== */
+if (typeof EN_PHONICS !== 'undefined') EN_PHONICS.push(
+  {id:'ph6-ed',g:6,e:'🥁',ru:'Окончание -ed: три звука [t], [d], [ɪd]',
+   rule:'Окончание <b>-ed</b> читается по-разному! После глухих (p, k, s, sh, ch, f) — <b>[t]</b> (watched). После звонких и гласных — <b>[d]</b> (played). После <b>t / d</b> — отдельный слог <b>[ɪd]</b> (wanted, decided).',
+   pairs:[
+    ['watched','[wɒtʃt]','смотрел ([t])','🎬','t'],['worked','[wɜːkt]','работал ([t])','💻','t'],
+    ['played','[pleɪd]','играл ([d])','⚽','d'],['cleaned','[kliːnd]','убирал ([d])','🧹','d'],
+    ['wanted','[ˈwɒntɪd]','хотел ([ɪd])','⭐','id'],['decided','[dɪˈsaɪdɪd]','решил ([ɪd])','🎯','id']
+   ],
+   q:[
+    {ask:'Как звучит окончание -ed в слове wanted?',hear:'wanted',a:'[ɪd] (отдельный слог)',o:['[ɪd] (отдельный слог)','[t]','[d]']},
+    {ask:'Как звучит окончание -ed в слове watched?',hear:'watched',a:'[t]',o:['[t]','[ɪd]','[d]']},
+    {ask:'Как звучит окончание -ed в слове played?',hear:'played',a:'[d]',o:['[d]','[ɪd]','[t]']},
+    {ask:'В каком слове -ed добавляет новый слог [ɪd]?',hear:'decided',a:'decided',o:['decided','worked','cleaned']},
+    {ask:'Послушай и выбери слово со звуком [t] на конце',hear:'worked',a:'worked',o:['worked','wanted','played']},
+    {ask:'Послушай и выбери слово со звуком [d] на конце',hear:'cleaned',a:'cleaned',o:['cleaned','watched','decided']}
+   ]},
+  {id:'ph6-ough',g:6,e:'🧩',ru:'Загадочное ough и хитрые слова (6 класс)',
+   rule:'Сочетание <b>ough</b> — главный хамелеон английского: <b>though</b> [ðəʊ] (хотя), <b>through</b> [θruː] (сквозь), <b>thought</b> [θɔːt] (думал), <b>enough</b> [ɪˈnʌf] (достаточно). Запоминаем их звучание целиком!',
+   pairs:[
+    ['though','[ðəʊ]','хотя','🤔','əʊ'],['through','[θruː]','сквозь, через','🚇','uː'],
+    ['thought','[θɔːt]','мысль / думал','💭','ɔː'],['enough','[ɪˈnʌf]','достаточно','👌','ʌf'],
+    ['brought','[brɔːt]','принёс','🎁','ɔː'],['cough','[kɒf]','кашель','🧣','ɒf']
+   ],
+   q:[
+    {ask:'Послушай и выбери слово «сквозь / через»',hear:'through',a:'through',o:['through','though','thought']},
+    {ask:'Послушай и выбери слово «достаточно»',hear:'enough',a:'enough',o:['enough','cough','though']},
+    {ask:'Послушай и выбери слово «думал / мысль»',hear:'thought',a:'thought',o:['thought','through','though']},
+    {ask:'В каком слове gh читается как звук [f]?',hear:'enough',a:'enough',o:['enough','through','though']},
+    {ask:'Послушай и выбери слово «хотя»',hear:'though',a:'though',o:['though','thought','brought']},
+    {ask:'Послушай и выбери слово «принёс»',hear:'brought',a:'brought',o:['brought','through','cough']}
+   ]}
+);
+
+/* ==================== 6 КЛАСС: ИНТЕРАКТИВНЫЕ ИСТОРИИ (A2+ / B1) ==================== */
+if (typeof EN_STORIES !== 'undefined') EN_STORIES.push(
+  {id:'st6-film',g:6,e:'🎬',title:'The School Film Festival',ru:'Школьный кинофестиваль',level:'A2+ / B1',
+   lines:[
+    ['👧 Polina','Have you ever made a short film, Kirill? Our class is entering the school festival!','Кирилл, ты когда-нибудь снимал короткометражку? Наш класс участвует в школьном фестивале!'],
+    ['👦 Kirill','Awesome! Last year my brother made a comedy, and the whole audience laughed nonstop.','Круто! В прошлом году мой брат снял комедию, и весь зал смеялся без остановки.'],
+    ['👧 Polina','We decided to shoot a documentary about local wildlife, with English subtitles!','Мы решили снять документальный фильм о местной природе с английскими субтитрами!'],
+    ['👦 Kirill','Sounds creative! While I was walking in the park yesterday, I filmed a family of ducks.','Звучит креативно! Пока я вчера гулял в парке, я снял семью уток.'],
+    ['👧 Polina','That clip would be perfect! If we finish editing by Friday, our teacher will review it.','Этот ролик идеально подойдёт! Если мы закончим монтаж к пятнице, учитель посмотрит его.'],
+    ['👦 Kirill','Count me in — I really enjoy working with photography and cameras!','Я в деле — мне очень нравится работать с фотографией и камерами!']
+   ],
+   qs:[
+    {ask:'What kind of film did Polina\'s class decide to make?',ru:'Какой фильм решил снять класс Полины?',a:'a documentary about wildlife',o:['a documentary about wildlife','a scary thriller','a space comedy']},
+    {ask:'What was Kirill doing when he filmed the ducks?',ru:'Что делал Кирилл, когда снял уток?',a:'walking in the park',o:['walking in the park','sitting in the cinema','riding the underground']},
+    {ask:'What will happen if they finish editing by Friday?',ru:'Что случится, если они закончат монтаж к пятнице?',a:'their teacher will review it',o:['their teacher will review it','the festival will close','they will win a medal immediately']}
+   ]},
+  {id:'st6-eco',g:6,e:'🌿',title:'Green School Challenge',ru:'Эко-челлендж в школе',level:'A2+ / B1',
+   lines:[
+    ['👧 Dasha','Look at this poster! Our school has started a Green Challenge to protect the environment.','Смотри на этот плакат! Наша школа запустила «Зелёный челлендж» для защиты окружающей среды.'],
+    ['👦 Mark','Cool! What do we have to do?','Классно! Что нам нужно делать?'],
+    ['👧 Dasha','First, paper and plastic are recycled in special bins on every floor.','Во-первых, бумага и пластик перерабатываются в специальных контейнерах на каждом этаже.'],
+    ['👦 Mark','That\'s easy! And if students ride bikes or walk, air pollution will drop too.','Это просто! А если ученики будут ездить на велосипедах или ходить пешком, загрязнение воздуха тоже снизится.'],
+    ['👧 Dasha','Exactly! On Saturday volunteers are planting trees near the stadium. You don\'t have to bring tools — everything is provided.','Точно! В субботу волонтёры сажают деревья возле стадиона. Инструменты приносить не обязательно — всё выдадут.'],
+    ['👦 Mark','Great, I might invite my cousin too — she is really interested in climate and solar energy!','Отлично, я, может быть, позову и двоюродную сестру — она очень интересуется климатом и солнечной энергией!']
+   ],
+   qs:[
+    {ask:'Where are paper and plastic recycled?',ru:'Где перерабатывают бумагу и пластик?',a:'in special bins on every floor',o:['in special bins on every floor','only at the stadium','nowhere in the school']},
+    {ask:'Do volunteers have to bring their own tools?',ru:'Нужно ли волонтёрам приносить свои инструменты?',a:'No, they don\'t have to',o:['No, they don\'t have to','Yes, they must bring two spades','Only on Mondays']},
+    {ask:'Why might Mark invite his cousin?',ru:'Почему Марк может позвать двоюродную сестру?',a:'she is interested in climate and solar energy',o:['she is interested in climate and solar energy','she wants to watch fireworks','she lost her helmet']}
+   ]},
+  {id:'st6-history',g:6,e:'🏛️',title:'Mystery of the Ancient Map',ru:'Тайна древней карты',level:'A2+ / B1',
+   lines:[
+    ['👧 Alice','Have you visited the new history exhibition at the city museum yet?','Ты уже был на новой исторической выставке в городском музее?'],
+    ['👦 Leo','Yes, I went there with my class two days ago! It was unforgettable.','Да, я ходил туда с классом два дня назад! Это было незабываемо.'],
+    ['👧 Alice','What was the most interesting exhibit?','Какой экспонат был самым интересным?'],
+    ['👦 Leo','An ancient map which was discovered inside old stone ruins in the 19th century!','Древняя карта, которую обнаружили внутри старых каменных руин в XIX веке!'],
+    ['👧 Alice','Whoa! Was it drawn by a famous explorer?','Ого! Её нарисовал какой-то знаменитый исследователь?'],
+    ['👦 Leo','Nobody knows for sure! Some historians think it shows the route to a sunken treasure.','Никто не знает наверняка! Некоторые историки считают, что она показывает путь к затонувшему сокровищу.']
+   ],
+   qs:[
+    {ask:'When did Leo visit the museum?',ru:'Когда Лео ходил в музей?',a:'two days ago',o:['two days ago','next Friday','he hasn\'t been there yet']},
+    {ask:'Where was the ancient map discovered?',ru:'Где была обнаружена древняя карта?',a:'inside old stone ruins',o:['inside old stone ruins','in a school library','on a train platform']},
+    {ask:'Who knows for sure who drew the map?',ru:'Кто точно знает, кто нарисовал карту?',a:'Nobody',o:['Nobody','Leo\'s teacher','Everyone']}
+   ]},
+  {id:'st6-trip',g:6,e:'🚇',title:'Smart Travellers in the City',ru:'Умные путешественники в городе',level:'A2+ / B1',
+   lines:[
+    ['👩 Aunt Olga','Before we take the underground to the festival, let\'s check our route, girls!','Перед тем как поехать на метро на фестиваль, давайте проверим маршрут, девочки!'],
+    ['👧 Sofia','We have to change trains at Central Station, which is two stops away.','Нам нужно сделать пересадку на Центральной станции — это через две остановки.'],
+    ['👩 Aunt Olga','Right! Look at the sign: Platform 3 is for the green line.','Верно! Смотри на указатель: платформа 3 — это зелёная ветка.'],
+    ['👧 Sofia','It\'s so busy today! If we don\'t stay close together, we might lose each other in the crowd.','Сегодня так людно! Если мы не будем держаться рядом, мы можем потерять друг друга в толпе.'],
+    ['👩 Aunt Olga','Good thinking! And remember: when we exit, pedestrians must cross only at the zebra crossing.','Умница! И помни: когда выйдем, пешеходы должны переходить дорогу только по «зебре».'],
+    ['👧 Sofia','Got it! Look, the parade lanterns are already shining down the avenue!','Поняла! Смотри, праздничные фонарики уже светятся вдоль проспекта!']
+   ],
+   qs:[
+    {ask:'Where do they have to change trains?',ru:'Где им нужно сделать пересадку?',a:'at Central Station',o:['at Central Station','at the roundabout','at the stadium']},
+    {ask:'Why must they stay close together?',ru:'Почему им нужно держаться рядом?',a:'they might lose each other in the crowd',o:['they might lose each other in the crowd','the platform is closed','they forgot their costumes']},
+    {ask:'Where must pedestrians cross the road?',ru:'Где пешеходы должны переходить дорогу?',a:'at the zebra crossing',o:['at the zebra crossing','anywhere on the avenue','inside the underground']}
+   ]}
+);
+

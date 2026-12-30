@@ -2269,6 +2269,7 @@ window.V23={version:'23.0',tasks:TASKS.length,newTasks:NEWTASKS.length,deepTasks
 .v30trackrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .v30trk{border:1.5px solid #c9cdf7;background:#fff;color:#2f2da8;border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
 .v30trk.on{background:#4f46e5;border-color:#4f46e5;color:#fff;font-weight:700}
+.v30trk.lock{opacity:.52;cursor:not-allowed}
 .v30alarmbtn{margin-left:auto;border-color:#f59e0b;color:#92400e;background:#fff7e6}
 .v30trackpick{margin-top:10px;padding:14px;border-radius:16px;background:#f5f5ff;border:1.5px dashed #a5a3f0}
 .v30trackpick h3{margin:0 0 8px}
@@ -2448,7 +2449,7 @@ html[data-theme="dark"]{background:#0c0a2a}
 [data-theme="dark"] .timer,[data-theme="dark"] .navdot{background:rgba(42,32,115,.7);color:var(--text);border-color:rgba(190,170,255,.35)}
 [data-theme="dark"] .v30praise{color:#c9beff}
 @media (max-width:760px){:root{--zv-blur:blur(10px) saturate(150%)}}
-body.zv-emb .accountbar,body.zv-emb .privacyLine,body.zv-emb #tabParent,body.zv-emb [data-v36-auth]{display:none!important}
+body.zv-emb .accountbar,body.zv-emb .privacyLine,body.zv-emb #tabParent,body.zv-emb [data-v36-auth],body.zv-emb #v36AuthBtn{display:none!important}
 body.zv-emb .wrap{padding-top:12px}
 </style>
 <script id="v30-bank">
@@ -3669,7 +3670,15 @@ const TRACKS={
   grade6:{icon:'⚡',name:'6 маткласс',short:'6 маткл.'}
 };
 const skillTrack=s=>s&&s.track?s.track:'olymp';
-function track(p){const k=st(p||P()).track;return TRACKS[k]?k:'olymp'}
+function track(p){
+  const pp=p||P(),k=st(pp).track;
+  const base=TRACKS[k]?k:'school';
+  if(typeof allowedTrackState==='function'){
+    const stg=allowedTrackState(pp);
+    if(stg.pg&&!stg.unlocked.has(base))return stg.pg===3?'grade3':stg.pg===6?'grade6':'school';
+  }
+  return base;
+}
 function tSkills(p){const k=track(p);return SKILLS.filter(s=>skillTrack(s)===k)}
 function tTrain(p){const k=track(p);return TRAIN.filter(t=>skillTrack(SK[t.skill])===k)}
 
@@ -4682,27 +4691,76 @@ function migrate31(){
 }
 
 /* ---------- V34/V36: выбор класса / ветки и кабинет (152-ФЗ) ---------- */
+function activeProfileGrade(){
+  const ch=AUTH&&AUTH.activeChild?AUTH.activeChild():null;
+  if(ch&&ch.grade)return Number(ch.grade);
+  const acc=typeof currentAccount==='function'?currentAccount():null;
+  if(acc&&acc.grade)return Number(acc.grade);
+  return null;
+}
+function trackMasteryRatio(trId,p){
+  const list=SKILLS.filter(s=>skillTrack(s)===trId);
+  if(!list.length)return 0;
+  let mastered=0;
+  for(const s of list){
+    const info=skillInfo(s.id,p);
+    if(info.ind>=3&&info.rate!==null&&info.rate>=0.75)mastered++;
+  }
+  return mastered/list.length;
+}
+function allowedTrackState(p){
+  const pg=activeProfileGrade();
+  if(!pg)return {visible:['grade3','school','olymp','grade6'],unlocked:new Set(['grade3','school','olymp','grade6']),pg:null};
+  if(pg<=3){
+    const up5=trackMasteryRatio('grade3',p)>=0.8;
+    const unlocked=new Set(['grade3']);
+    if(up5){unlocked.add('school');unlocked.add('olymp');}
+    return {visible:up5?['grade3','school','olymp']:['grade3','school'],unlocked,pg:3};
+  }
+  if(pg===5){
+    const up6=trackMasteryRatio('school',p)>=0.8;
+    const unlocked=new Set(['school','olymp']);
+    if(up6)unlocked.add('grade6');
+    return {visible:['school','olymp','grade6'],unlocked,pg:5};
+  }
+  // 6 класс и старше: виден только 6 маткласс (без отката к 3 и 5 классам!)
+  return {visible:['grade6'],unlocked:new Set(['grade6']),pg:6};
+}
 function setTrack(k){
   const p=P(),v=st(p);
-  v.track=TRACKS[k]?k:'olymp';
+  const stg=allowedTrackState(p);
+  if(!stg.unlocked.has(k)){
+    alert('🔒 Этот уровень откроется автоматически, когда ты освоишь 80% тем текущего класса!');
+    return;
+  }
+  v.track=TRACKS[k]?k:'school';
   v.grade=k==='grade3'?3:k==='grade6'?6:5;
   SAVE(p);
   const cur=currentTabFor();window.showHome(MINE[cur]?cur:'variants');
 }
 function renderTrackBar(){
-  const b=$('v30TrackBar');if(!b)return;const p=P(),v=st(p),k=track(p);
+  const b=$('v30TrackBar');if(!b)return;const p=P(),v=st(p);
+  const stg=allowedTrackState(p);
+  let k=track(p);
+  if(!stg.unlocked.has(k)){
+    k=stg.pg===3?'grade3':stg.pg===6?'grade6':'school';
+    v.track=k;v.grade=stg.pg||5;SAVE(p);
+  }
   const tv=$('tabVariants');if(tv)tv.textContent=k==='olymp'?'🏆 Варианты':'📝 Контрольные';
-  const btn=id=>`<button type="button" class="v30trk${k===id?' on':''}" data-v30="track" data-track="${id}" aria-pressed="${k===id}">${TRACKS[id].icon} ${TRACKS[id].short||TRACKS[id].name}</button>`;
+  const btn=id=>{
+    const isOpen=stg.unlocked.has(id);
+    return `<button type="button" class="v30trk${k===id?' on':''}${isOpen?'':' lock'}" data-v30="track" data-track="${id}" aria-pressed="${k===id}" title="${isOpen?'': 'Откроется после освоения 80% тем текущего класса'}">${isOpen?'':'🔒 '}${TRACKS[id].icon} ${TRACKS[id].short||TRACKS[id].name}</button>`;
+  };
   const ch=AUTH?AUTH.activeChild():null,sess=AUTH?AUTH.getSession():null;
   const authLabel=ch?`${ch.avatar} ${esc(ch.nick)} (${ch.grade} кл.)`:sess?'👨‍👩‍👧 Кабинет':'👤 Кабинет';
-  const pick=v.track?'':`<div class="v30trackpick" id="v30TrackPick"><h3>👋 Выбери свой класс и программу</h3><div class="v30trackgrid">
+  const pick=(v.track||stg.pg)?'':`<div class="v30trackpick" id="v30TrackPick"><h3>👋 Выбери свой класс и программу</h3><div class="v30trackgrid">
    <button type="button" class="v30trackcard" data-v30="track" data-track="grade3"><b>🌱 3 класс · Школа России на вырост</b><span>Программа 3 класса чуть глубже учебника: умножение и деление, уравнения, задачи на части, доли и смекалка — без тяжёлых олимпиад.</span></button>
    <button type="button" class="v30trackcard" data-v30="track" data-track="school"><b>🚀 5 класс · Школа на шаг вперёд</b><span>Учебник Виленкина 5 класса и задел 6 класса. Бесконечный генератор задач, пятёрки за контрольные и терпеливый репетитор.</span></button>
    <button type="button" class="v30trackcard" data-v30="track" data-track="olymp"><b>🏆 5 класс · Олимпиада</b><span>Олимпиадные задачи ВсОШ: логика, перебор, взвешивания, турниры. Варианты с обоснованиями и баллами 7 / 2 / 0.</span></button>
    <button type="button" class="v30trackcard" data-v30="track" data-track="grade6"><b>⚡ 6 класс · Математический класс</b><span>Углублённая программа 6 маткласса: делимость и остатки, трубы и совместная работа, модули, уравнения со скобками, пропорции, графы и олимпиады.</span></button></div>
-   <p class="v30muted small">Класс можно поменять в любой момент вверху. Для нескольких детей создайте <button type="button" class="v30btn small ghost" data-v30="auth">👨‍👩‍👧 Кабинет родителя (152-ФЗ)</button> — у каждого будет свой профиль и история.</p></div>`;
+   <p class="v30muted small">Для нескольких детей создайте <button type="button" class="v30btn small ghost" data-v30="auth">👨‍👩‍👧 Кабинет родителя (152-ФЗ)</button> — у каждого будет свой профиль и история.</p></div>`;
   b.className='v30trackbar';
-  b.innerHTML=`<div class="v30trackrow"><span class="v30muted small">Класс:</span>${btn('grade3')}${btn('school')}${btn('olymp')}${btn('grade6')}<button type="button" class="v30trk" id="v36AuthBtn" data-v30="auth">${authLabel}</button><button type="button" class="v30trk v30alarmbtn" data-v30="alarm">${v.alarm?(v.alarm.pausedAt?'⏸️ На паузе':'⏰ Идёт занятие'):'⏰ Будильник'}</button></div>${pick}`;
+  b.innerHTML=`<div class="v30trackrow"><span class="v30muted small">Уровень:</span>${stg.visible.map(btn).join('')}<button type="button" class="v30trk" id="v36AuthBtn" data-v30="auth">${authLabel}</button><button type="button" class="v30trk v30alarmbtn" data-v30="alarm">${v.alarm?(v.alarm.pausedAt?'⏸️ На паузе':'⏰ Идёт занятие'):'⏰ Будильник'}</button></div>${pick}`;
   bindActions(b);
 }
 

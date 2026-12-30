@@ -721,6 +721,7 @@ html[data-theme="dark"] .zvav button{background:rgba(255,255,255,.08)}
 .zv-hero-edit{padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.75);border:1px solid rgba(123,92,255,.28);color:inherit;margin-top:6px;cursor:pointer}
 html[data-theme="dark"] .zv-hero-edit{background:rgba(255,255,255,.12);border-color:rgba(190,170,255,.35)}
 .zvrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.entabs button.lock{opacity:.55;cursor:not-allowed;filter:grayscale(.2)}
 </style>
 </head>
 <body>
@@ -729,7 +730,7 @@ html[data-theme="dark"] .zv-hero-edit{background:rgba(255,255,255,.12);border-co
     <div class="logo" title="Звездочёт"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.6 6.3L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.7z"/></svg></div>
     <nav class="nav" id="nav"></nav>
     <div class="spacer"></div>
-    <nav class="nav"><button id="sideCabBtn" title="Кабинет родителя и профили детей"><span class="ic">👤</span>Кабинет</button><button data-theme-toggle title="Светлая или тёмная тема"><span class="ic tt-ic">🌙</span><span class="tt-l">Тёмная</span></button><button data-go="parents"><span class="ic">👨‍👩‍👧</span>Родителям</button></nav>
+    <nav class="nav"><button id="sideCabBtn" title="Кабинет родителя и профили детей"><span class="ic">👤</span>Кабинет</button><button id="sideTourBtn" data-start-tour title="Интерактивная экскурсия по сервису"><span class="ic">❓</span>Гид</button><button data-theme-toggle title="Светлая или тёмная тема"><span class="ic tt-ic">🌙</span><span class="tt-l">Тёмная</span></button><button data-go="parents"><span class="ic">👨‍👩‍👧</span>Родителям</button></nav>
   </aside>
   <main id="main"></main>
 </div>
@@ -738,9 +739,10 @@ html[data-theme="dark"] .zv-hero-edit{background:rgba(255,255,255,.12);border-co
 <div class="zvmodal" id="zvModal" hidden></div>
 
 <script src="english-data.js"></script>
-<script src="english-extra.js?v=20261226c"></script>
-<script src="zv-heroes.js?v=20261226c"></script>
-<script src="zv-profiles.js?v=20261226c"></script>
+<script src="english-extra.js?v=20261230"></script>
+<script src="zv-heroes.js?v=20261230"></script>
+<script src="zv-profiles.js?v=20261230"></script>
+<script src="zv-tour.js?v=20261230"></script>
 <script>
 'use strict';
 /* ====================== настройки ====================== */
@@ -1191,6 +1193,7 @@ function renderHome(M){
     <div class="grow"></div>
     <div class="pill" title="Звёздные очки"><span class="n">⭐</span>${x.xp}</div>
     <div class="pill" title="Дней подряд"><span class="n">🔥</span>${x.streak}</div>
+    <button class="pill" id="topTourBtn" data-start-tour title="Интерактивная экскурсия по сервису" aria-label="Экскурсия по сервису" style="cursor:pointer"><span class="n">❓</span>Гид</button>
     <button class="pill themebtn" data-theme-toggle title="Светлая или тёмная тема" aria-label="Сменить тему"><span class="n tt-ic">🌙</span></button>
   </div>
   ${profileBarHtml()}
@@ -1656,21 +1659,51 @@ function bindMic(btn,fb,target){
   };
 }
 
+function enBaseGrade(){
+  const actKid=PROFILES&&PROFILES.activeChild&&PROFILES.activeChild();
+  if(actKid){
+    if(actKid.grade>=6)return 6;
+    if(actKid.grade===5)return 5;
+    if(actKid.grade===3)return 3;
+    if(actKid.grade===4)return 4;
+    return 2;
+  }
+  return en.grade||3;
+}
+function enGradeRatio(gg){
+  const l=UNITS.filter(u=>u.g===gg);
+  return l.length?l.filter(unitDone).length/l.length:0;
+}
+function enUnlockedGrades(baseG){
+  const allowed=new Set([baseG]);
+  const grades=EN_GRADES.map(e=>e[0]).filter(n=>n>=baseG);
+  for(let i=0;i<grades.length-1;i++){
+    if(enGradeRatio(grades[i])>=0.8)allowed.add(grades[i+1]);
+    else break;
+  }
+  return allowed;
+}
+
 function renderEnglish(M){
   const x=enStats(),sr=srsStats();
   const actKid=PROFILES&&PROFILES.activeChild&&PROFILES.activeChild();
   if(!en.placed&&!x.lessons&&!actKid)return renderPlaceIntro(M);
-  const g=en.grade||(actKid?(actKid.grade===3?3:actKid.grade>=5?5:2):2);
+  const baseG=enBaseGrade();
+  const unlocked=enUnlockedGrades(baseG);
+  let g=en.grade||baseG;
+  if(!unlocked.has(g)){g=baseG;en.grade=g;saveEn();}
+  const visibleGrades=EN_GRADES.filter(([n])=>n>=baseG);
   const tab=en.tab||'lex';
-  const phList=(typeof EN_PHONICS!=='undefined'?EN_PHONICS:[]).filter(p=>g<=3?p.g===3:p.g===5);
-  const stList=(typeof EN_STORIES!=='undefined'?EN_STORIES:[]).filter(s=>g<=3?s.g===3:s.g===5);
+  const phG=g<=3?3:g<=5?5:6;
+  const phList=(typeof EN_PHONICS!=='undefined'?EN_PHONICS:[]).filter(p=>p.g===phG);
+  const stList=(typeof EN_STORIES!=='undefined'?EN_STORIES:[]).filter(s=>s.g===phG);
   const cnt=(gg,k)=>{const l=UNITS.filter(u=>u.g===gg&&(!k||u.kind===k));return l.filter(unitDone).length+'/'+l.length};
   const phDone=phList.filter(p=>(en.phonics&&en.phonics[p.id])>=1).length;
   const stDone=stList.filter(s=>(en.stories&&en.stories[s.id])>=1).length;
 
   let content='';
   if(tab==='phonics'){
-    content=`<p class="muted" style="margin-bottom:12px;font-size:14px">🔬 <b>Системная фонетика (Science of Reading):</b> учимся читать вслух по правилам и различать похожие звуки на слух (например, <i>ship / sheep</i>, <i>kit / kite</i>).</p>
+    content=`<p class="muted" style="margin-bottom:12px;font-size:14px">🔬 <b>Системная фонетика (Science of Reading):</b> учимся читать вслух по правилам и различать похожие звуки на слух (например, <i>ship / sheep</i>, <i>watched / wanted</i>).</p>
     <div class="units">${phList.map(p=>{
       const st=(en.phonics&&en.phonics[p.id])||0;
       const exw=p.pairs.slice(0,4).map(x=>esc(x[0])).join(', ');
@@ -1692,17 +1725,28 @@ function renderEnglish(M){
       <div class="lessons">${lessonNames(u).map((l,i)=>{const open=prevDone&&(i===0||r[i-1]);return `<button class="lesson ${open?'':'lock'}" ${open?`data-les="${ui}:${i}"`:''}>${open?'':'🔒 '}${l}<span class="s">${r[i]?'★'.repeat(r[i])+'☆'.repeat(3-r[i]):'☆☆☆'}</span></button>`}).join('')}</div></div>`}).join('')}</div>`;
   }
 
+  const gradeTitle=g===6?'6 класс · A2+ / B1':g===5?'5 класс · A2 Flyers':g===3?'3 класс · A1 Movers':'Ступень '+(EN_GRADES.findIndex(e=>e[0]===g)+1);
+  const nextLocked=visibleGrades.find(([n])=>!unlocked.has(n));
+  const progNote=actKid
+    ? (nextLocked
+        ? `🎯 Твой уровень: <b>${baseG} класс</b>. Следующая ступень (${nextLocked[2]}) откроется автоматически после прохождения 80% тем текущего уровня! Сменить класс может родитель в Кабинете.`
+        : `🎯 Твой уровень: <b>${baseG} класс</b> — максимальная ступень открыта! Сменить класс может родитель в Кабинете.`)
+    : `🧭 Не знаешь, какая ступень подойдёт? <button class="linkbtn" id="toPlace">Пройди проверку уровня</button> (15 вопросов).`;
+
   M.innerHTML=`<div class="screen-title"><button class="back" data-go="subjects">←</button><h1>Английский 🦁</h1></div>
-  <p class="muted" style="margin-bottom:10px">Современный курс для 2–5 классов (Pre-A1 → A2 Flyers): слова в контексте, грамматика, фонетика, истории и интервальные повторения. Уроков: ${x.lessons} · звёзд: ${x.stars}${sr.mastered?` · прочно в памяти: ${sr.mastered}`:''}.</p>
+  <p class="muted" style="margin-bottom:10px">Современный курс для 2–6 классов (Pre-A1 → A2+/B1): слова в контексте, грамматика, фонетика, истории и интервальные повторения. Уроков: ${x.lessons} · звёзд: ${x.stars}${sr.mastered?` · прочно в памяти: ${sr.mastered}`:''}.</p>
   <div class="ensmart">
     <div>
-      <h3>🎯 Умная тренировка дня (${g===5?'5 класс · A2 Flyers':g===3?'3 класс · A1 Movers':'Ступень '+(EN_GRADES.findIndex(e=>e[0]===g)+1)})</h3>
+      <h3>🎯 Умная тренировка дня (${gradeTitle})</h3>
       <p>${sr.due?`Пора повторить ${sr.due} ${plural(sr.due,'элемент','элемента','элементов')} (интервальное повторение) + новые задания вперемешку!`:'8 коротких заданий вперемешку: слова в фразах, грамматика и аудирование (метод интерливинга).'}</p>
     </div>
     <button class="btn v" id="enSmartGo">🚀 Тренировка дня</button>
   </div>
-  <div class="ennote">🧭 Ступень можно менять свободно. Не знаешь, какая подойдёт? <button class="linkbtn" id="toPlace">Пройди проверку уровня</button> (12 вопросов).</div>
-  <div class="entabs" role="tablist">${EN_GRADES.map(([n,t,c])=>`<button class="${g===n?'on':''}" data-grade="${n}">${t}<em>${c}</em><small>${cnt(n)}</small></button>`).join('')}</div>
+  <div class="ennote">${progNote}</div>
+  <div class="entabs" role="tablist">${visibleGrades.map(([n,t,c])=>{
+    const isOpen=unlocked.has(n);
+    return `<button class="${g===n?'on':''}${isOpen?'':' lock'}" data-grade="${n}" ${isOpen?'':'data-locked="1"'} title="${isOpen?esc(c):'Откроется после прохождения 80% текущего уровня'}">${isOpen?'':'🔒 '}${t}<em>${c}</em><small>${isOpen?cnt(n):'закрыто'}</small></button>`;
+  }).join('')}</div>
   <div class="entabs kind" role="tablist">
     <button class="${tab==='lex'?'on':''}" data-tab="lex">📖 Слова<small>${cnt(g,'lex')}</small></button>
     <button class="${tab==='gram'?'on':''}" data-tab="gram">🧩 Грамматика<small>${cnt(g,'gram')}</small></button>
@@ -1711,20 +1755,26 @@ function renderEnglish(M){
   </div>
   ${content}`;
   M.querySelector('#enSmartGo').onclick=()=>startSmartSession(M,g);
-  M.querySelectorAll('[data-grade]').forEach(b=>b.onclick=()=>{en.grade=+b.dataset.grade;saveEn();renderEnglish(M)});
-  M.querySelector('#toPlace').onclick=()=>startPlacement(M);
+  M.querySelectorAll('[data-grade]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.locked){
+      toast('🔒 Сначала пройди 80% тем текущего уровня — и следующий класс откроется!');
+      return;
+    }
+    en.grade=+b.dataset.grade;saveEn();renderEnglish(M);
+  });
+  const toPl=M.querySelector('#toPlace');if(toPl)toPl.onclick=()=>startPlacement(M);
   M.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{en.tab=b.dataset.tab;saveEn();renderEnglish(M)});
   M.querySelectorAll('[data-les]').forEach(b=>b.onclick=()=>{const [u,l]=b.dataset.les.split(':').map(Number);startLesson(M,u,l)});
   M.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{const p=EN_PHONICS.find(x=>x.id===b.dataset.ph);if(p)startPhonicsLesson(M,p)});
   M.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const s=EN_STORIES.find(x=>x.id===b.dataset.st);if(s)startStory(M,s)});
 }
 
-/* ---------- проверка уровня: 12 вопросов, по 3 на каждую из 4 ступеней ---------- */
+/* ---------- проверка уровня: 15 вопросов, по 3 на каждую из 5 ступеней ---------- */
 function renderPlaceIntro(M){
   M.innerHTML=`<div class="screen-title"><button class="back" data-go="subjects">←</button><h1>Английский 🦁</h1></div>
   <div class="quiz"><div class="card result"><div style="font-size:64px">🧭</div><h2 style="font-size:26px;font-weight:900">С какой ступени начнём?</h2>
-  <p class="muted" style="margin:10px auto 0;max-width:460px">В английском 4 ступени — от самых основ (2 класс, Pre-A1) до уверенного 5 класса (A2 Flyers). Выбирать лучше по знаниям, а не по классу.</p>
-  <p class="muted" style="margin:8px auto 0;max-width:460px">Ответь на 12 вопросов, и мы подскажем ступень. Ошибаться не страшно: это не оценка.</p>
+  <p class="muted" style="margin:10px auto 0;max-width:460px">В английском 5 ступеней — от самых основ (2 класс, Pre-A1) до уверенного 6 класса (A2+ / B1). Выбирать лучше по знаниям, а не по классу.</p>
+  <p class="muted" style="margin:8px auto 0;max-width:460px">Ответь на 15 вопросов, и мы подскажем ступень. Ошибаться не страшно: это не оценка.</p>
   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn v" id="pgo">Пройти проверку</button><button class="btn" id="pskip">Выбрать ступень вручную</button></div></div></div>`;
   M.querySelector('#pgo').onclick=()=>startPlacement(M);
   M.querySelector('#pskip').onclick=()=>{en.placed=true;en.grade=3;saveEn();renderEnglish(M)};
@@ -1740,7 +1790,7 @@ function placementQuestions(){
   return qs;
 }
 function startPlacement(M){
-  const qs=placementQuestions();let i=0;const right={2:0,3:0,4:0,5:0};
+  const qs=placementQuestions();let i=0;const right={2:0,3:0,4:0,5:0,6:0};
   function draw(){const q=qs[i];
     const top=q.type==='word'?`<div class="big">${q.show}</div><div class="ru" style="font-weight:800;color:var(--muted)">${esc(q.ru)}</div>`:`<div class="sent">${esc(q.s).replace('___','<span class="gap">____</span>')}</div><div class="muted" style="font-weight:700">${esc(q.ru)}</div>`;
     M.innerHTML=`<div class="quiz"><div class="qtop"><button class="back" id="qx">✕</button><div class="qbar"><i style="width:${i/qs.length*100}%"></i></div><b>🧭</b></div>
@@ -1753,12 +1803,11 @@ function startPlacement(M){
     M.querySelector('#pdk').onclick=()=>go(false);
   }
   function done(){
-    let rec=2;if(right[2]>=2){rec=3;if(right[3]>=2){rec=4;if(right[4]>=2)rec=5}}
+    let rec=2;if(right[2]>=2){rec=3;if(right[3]>=2){rec=4;if(right[4]>=2){rec=5;if(right[5]>=2)rec=6}}}
     const st=EN_GRADES.find(e=>e[0]===rec);en.placed=true;en.grade=rec;en.tab='lex';en.placement={date:today(),right};saveEn();
-    const total=right[2]+right[3]+right[4]+right[5];
+    const total=right[2]+right[3]+right[4]+right[5]+right[6];
     M.innerHTML=`<div class="quiz"><div class="card result"><div style="font-size:64px">🚀</div><h2 style="font-size:28px;font-weight:900">Тебе подойдёт ${st[1]} (${st[2]})</h2>
-    <p class="muted" style="margin-top:8px">Верно ${total} из ${qs.length}. ${rec===2?'Начнём с основ: слова и первые правила.':rec===3?'Отлично! Уровень A1 Movers — слова, фонетика и первые истории.':rec===4?'Уверенная база! Идём дальше к сложным темам.':'Супер! Уровень 5 класса (A2 Flyers) — продвинутая грамматика и живые истории.'}</p>
-    <p class="muted" style="margin-top:6px;font-size:14px">Ступень можно поменять в любой момент, а темы прошлых ступеней всегда открыты.</p>
+    <p class="muted" style="margin-top:8px">Верно ${total} из ${qs.length}. ${rec===2?'Начнём с основ: слова и первые правила.':rec===3?'Отлично! Уровень A1 Movers — слова, фонетика и первые истории.':rec===4?'Уверенная база! Идём дальше к сложным темам.':rec===5?'Супер! Уровень 5 класса (A2 Flyers) — продвинутая грамматика и живые истории.':'Блестяще! Уровень 6 класса (A2+ / B1) — условные предложения, пассивный залог и живые истории.'}</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px"><button class="btn v" id="pok">К темам</button></div></div></div>`;
     M.querySelector('#pok').onclick=()=>renderEnglish(M);
   }
@@ -1769,7 +1818,8 @@ function startPlacement(M){
 function startSmartSession(M,g){
   const lexUnits=UNITS.filter(u=>u.g===g&&u.kind==='lex');
   const gramUnits=UNITS.filter(u=>u.g===g&&u.kind==='gram');
-  const phUnits=(typeof EN_PHONICS!=='undefined'?EN_PHONICS:[]).filter(p=>g<=3?p.g===3:p.g===5);
+  const phG=g<=3?3:g<=5?5:6;
+  const phUnits=(typeof EN_PHONICS!=='undefined'?EN_PHONICS:[]).filter(p=>p.g===phG);
   const qs=[];const used=new Set();
   const addWordTask=(u,w,idx)=>{
     const k='w:'+u.id+':'+w[0];if(used.has(k))return;used.add(k);
@@ -2066,16 +2116,14 @@ function renderGame(M){
 /* ====================== старт ====================== */
 const ROUTES=['home','map','subjects','collection','game','parents','english'];
 function onboarding(){
-  if(hub.avatar)return;
-  const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="card"><div style="font-size:54px">🌌</div><h2 style="font-size:28px;font-weight:900;margin-top:6px">Добро пожаловать в ${BRAND}!</h2>
-   <p class="muted" style="margin-top:8px">Выбери героя, который полетит с тобой по звёздной карте.</p>
-   <div class="avas">${AVAS.slice(0,8).map(a=>`<button data-a="${a}">${a}</button>`).join('')}</div><button class="btn v" id="okA" style="margin:0 auto">Полетели! 🚀</button></div>`;
-  document.body.appendChild(m);let pick='🦊';
-  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{pick=b.dataset.a;m.querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('on',x===b))});
-  m.querySelector('[data-a]').classList.add('on');
-  m.querySelector('#okA').onclick=()=>{hub.avatar=pick;saveHub();m.remove();go(route)};
+  if(!hub.avatar){hub.avatar='dragon';saveHub();}
+  if(window.ZV_TOUR&&window.ZV_TOUR.autoStart)window.ZV_TOUR.autoStart();
 }
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-start-tour]')){
+    if(window.ZV_TOUR&&window.ZV_TOUR.start)window.ZV_TOUR.start(true);
+  }
+});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==route&&ROUTES.includes(h))go(h)});
 window.addEventListener('storage',()=>{if(['home','map'].includes(route))go(route)});
 const start=(location.hash||'').slice(1);go(ROUTES.includes(start)?start:'home');
